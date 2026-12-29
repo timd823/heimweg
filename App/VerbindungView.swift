@@ -147,7 +147,7 @@ private struct FahrtStueck: View {
             Text(h.name).font(.headline).lineLimit(2)
             Spacer(minLength: 0)
             if let g = h.gleis {
-                Text("Gleis \(g)").font(.caption.weight(.semibold)).foregroundStyle(h.gleisNeu ? Color.red : .secondary).lineLimit(1)
+                Text(g).font(.caption.weight(.semibold)).foregroundStyle(h.gleisNeu ? Color.red : .secondary).lineLimit(1)
             }
         }
     }

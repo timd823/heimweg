@@ -57,6 +57,10 @@ private struct RatView: View {
     let jetzt: Date
 
     var body: some View {
+        VStack(spacing: 14) { inhalt }
+    }
+
+    @ViewBuilder private var inhalt: some View {
         if modell.standort.ort == nil {
             ortFehlt
         } else if let rat = modell.rat(jetzt) {
@@ -179,7 +183,7 @@ private struct FahrtKarte: View {
             Wegleiste(verbindung: verbindung)
             HStack(alignment: .top) {
                 if let f = verbindung.ersteFahrt {
-                    Angabe(titel: "Abfahrt", wert: Zeit.uhr(f.start), unten: f.von.name + (f.von.gleis.map { " · Gleis \($0)" } ?? ""))
+                    Angabe(titel: "Abfahrt", wert: Zeit.uhr(f.start), unten: f.von.name + (f.von.gleis.map { " · \($0)" } ?? ""))
                 }
                 Spacer(minLength: 12)
                 Angabe(titel: "Zu Hause", wert: Zeit.uhr(verbindung.ende), unten: Zeit.dauer(verbindung.ende.timeIntervalSince(los)) + " unterwegs", rechts: true)

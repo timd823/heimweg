@@ -66,7 +66,7 @@ enum Fahrplan {
     private static func abschnitt(_ l: Roh.Stueck) -> Abschnitt? {
         guard let start = Zeit.lesen(l.startTime), let ende = Zeit.lesen(l.endTime) else { return nil }
         let art = art(l.mode)
-        let von = halt(l.from, zeit: start, geplant: l.scheduledStartTime), nach = halt(l.to, zeit: ende, geplant: l.scheduledEndTime)
+        let von = halt(l.from, art, zeit: start, geplant: l.scheduledStartTime), nach = halt(l.to, art, zeit: ende, geplant: l.scheduledEndTime)
         var linie: Linie?
         if art != .fuss {
             linie = Linie(name: name(l, art), art: art, farbe: farbe(l.routeColor), schrift: farbe(l.routeTextColor))
@@ -76,22 +76,38 @@ enum Fahrplan {
             echtzeit: l.realTime ?? false, entfaellt: l.cancelled ?? false, meter: l.distance,
             zwischenhalte: (l.intermediateStops ?? []).compactMap { h in
                 guard let z = (h.arrival ?? h.departure).flatMap(Zeit.lesen) else { return nil }
-                return halt(h, zeit: z, geplant: h.scheduledArrival ?? h.scheduledDeparture)
+                return halt(h, art, zeit: z, geplant: h.scheduledArrival ?? h.scheduledDeparture)
             },
             weg: l.legGeometry.map { Strecke.entpacken($0.points, stellen: $0.precision ?? 6) } ?? [],
             hinweise: (l.alerts ?? []).compactMap(\.headerText).filter { !$0.isEmpty }.reduce(into: []) { if !$0.contains($1) { $0.append($1) } })
     }
 
-    private static func halt(_ p: Roh.Ort, zeit: Date, geplant: String?) -> Halt {
+    private static func halt(_ p: Roh.Ort, _ art: Art, zeit: Date, geplant: String?) -> Halt {
         let gleis = p.track ?? p.scheduledTrack
-        return Halt(name: p.name, ort: Punkt(lat: p.lat, lon: p.lon), gleis: gleis,
+        return Halt(name: haltName(p.name), ort: Punkt(lat: p.lat, lon: p.lon), gleis: gleis.flatMap { steig($0, art) },
                     gleisNeu: p.scheduledTrack != nil && gleis != p.scheduledTrack,
                     zeit: zeit, geplant: geplant.flatMap(Zeit.lesen) ?? zeit, entfaellt: p.cancelled ?? false)
     }
 
+    /// "S+U Alexanderplatz Bhf (Berlin)" und "U Alexanderplatz (Berlin) [Tram]": In der Stadt weiß man, in welcher Stadt man ist.
+    /// Andere Klammern bleiben, sonst würde aus Frankfurt (Oder) Frankfurt.
+    private static func haltName(_ n: String) -> String {
+        let kurz = n.replacingOccurrences(of: #"\s*\[[^\]]*\]$"#, with: "", options: .regularExpression).replacingOccurrences(of: #"\s*\(Berlin\)$"#, with: "", options: .regularExpression)
+        return kurz.isEmpty ? n : kurz
+    }
+
+    /// Aus "8", "Gl. 8" und "Pos. 10" wird "Gleis 8" und "Steig 10".
+    private static func steig(_ roh: String, _ art: Art) -> String? {
+        let kurz = roh.replacingOccurrences(of: #"^(Gleis|Gl\.|Pos\.|Steig|Bussteig|Bstg\.?|Bahnsteig)\s*"#, with: "", options: [.regularExpression, .caseInsensitive])
+            .trimmingCharacters(in: .whitespaces)
+        guard !kurz.isEmpty else { return nil }
+        return ([.bus, .tram, .faehre].contains(art) ? "Steig " : "Gleis ") + kurz
+    }
+
     private static func name(_ l: Roh.Stueck, _ art: Art) -> String {
         for n in [l.displayName, l.routeShortName, l.tripShortName, l.routeLongName] {
-            if let n = n?.trimmingCharacters(in: .whitespaces), !n.isEmpty { return n }
+            // Hinter Regionalzügen steht die Zugnummer: "RE7 (3742)".
+            if let n = n?.replacingOccurrences(of: #"\s*\(\d+\)$"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces), !n.isEmpty { return n }
         }
         switch art {
         case .bus: return "Bus"

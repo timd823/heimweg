@@ -32,8 +32,8 @@ final class Modell {
     private(set) var heimweg: LaufenderHeimweg?
 
     /// Reserve in Minuten, bevor man losmuss.
-    var puffer: Int { didSet { ablage.set(puffer, forKey: "puffer"); if heimweg != nil { anzeigen() } } }
-    var melden: Bool { didSet { ablage.set(melden, forKey: "melden"); if heimweg != nil { anzeigen() } } }
+    var puffer = 2 { didSet { ablage.set(puffer, forKey: "puffer"); if heimweg != nil { anzeigen() } } }
+    var melden = true { didSet { ablage.set(melden, forKey: "melden"); if heimweg != nil { anzeigen() } } }
 
     @ObservationIgnored private let ablage = UserDefaults.standard
     @ObservationIgnored private var gesuchtAm = Date.distantPast

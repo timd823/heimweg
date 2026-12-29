@@ -39,10 +39,11 @@ xcrun simctl launch "$geraet" com.apple.Preferences && sleep 3 && bild insel || 
 # Einmal mit echten Daten vom Alexanderplatz nach Friedrichshain, in Berliner Zeit.
 xcrun simctl terminate "$geraet" "$app" || true
 xcrun simctl ui "$geraet" appearance light
-xcrun simctl spawn "$geraet" defaults write "$app" zuhause -data "$(printf '%s' '{"name":"Zuhause","adresse":"Boxhagener Platz, Berlin","ort":{"lat":52.5106,"lon":13.4601}}' | xxd -p | tr -d '\n')"
+# Zuhause als Startwert mitgeben, <...> steht für Rohdaten.
+heim=$(printf '%s' '{"name":"Zuhause","adresse":"Boxhagener Platz, Berlin","ort":{"lat":52.5106,"lon":13.4601}}' | xxd -p | tr -d '\n')
 export SIMCTL_CHILD_TZ=Europe/Berlin
 xcrun simctl status_bar "$geraet" override --time "$(TZ=Europe/Berlin date +%H:%M)" || true
-xcrun simctl launch "$geraet" "$app"
+xcrun simctl launch "$geraet" "$app" -zuhause "<$heim>"
 sleep 20
 bild echt
 xcrun simctl shutdown "$geraet"

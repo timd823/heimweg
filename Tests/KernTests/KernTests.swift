@@ -68,13 +68,13 @@ final class FahrplanTests: XCTestCase {
            "startTime":"2026-12-30T22:00:00Z","endTime":"2026-12-30T22:40:00Z","scheduledStartTime":"2026-12-30T22:00:00Z","scheduledEndTime":"2026-12-30T22:40:00Z",
            "realTime":false,"scheduled":true,"distance":3100.5,"legGeometry":{"points":"","precision":6,"length":0}}]}],
         "itineraries":[\(kaputt){"id":"a+b/c=","duration":1980,"startTime":"2026-12-30T22:08:00Z","endTime":"2026-12-30T22:41:00Z","transfers":0,"legs":[
-          {"mode":"WALK","from":{"name":"START","lat":52.5,"lon":13.4},"to":{"name":"Alexanderplatz","lat":52.52,"lon":13.41},"duration":240,
+          {"mode":"WALK","from":{"name":"START","lat":52.5,"lon":13.4},"to":{"name":"S+U Alexanderplatz Bhf (Berlin)","lat":52.52,"lon":13.41},"duration":240,
            "startTime":"2026-12-30T22:08:00Z","endTime":"2026-12-30T22:12:00Z","scheduledStartTime":"2026-12-30T22:05:00Z","scheduledEndTime":"2026-12-30T22:09:00Z",
            "realTime":true,"scheduled":true,"distance":310,"legGeometry":{"points":"_p~iF~ps|U","precision":5,"length":1}},
-          {"mode":"SUBURBAN","from":{"name":"Alexanderplatz","lat":52.52,"lon":13.41,"track":"4","scheduledTrack":"3"},
-           "to":{"name":"Ostkreuz","lat":52.50,"lon":13.47},"duration":600,
+          {"mode":"SUBURBAN","from":{"name":"U Alexanderplatz (Berlin) [Tram]","lat":52.52,"lon":13.41,"track":"Gl. 4","scheduledTrack":"3"},
+           "to":{"name":"Frankfurt (Oder)","lat":52.50,"lon":13.47},"duration":600,
            "startTime":"2026-12-30T22:12:00Z","endTime":"2026-12-30T22:22:00Z","scheduledStartTime":"2026-12-30T22:09:00Z","scheduledEndTime":"2026-12-30T22:21:00Z",
-           "realTime":true,"scheduled":true,"headsign":"Ahrensfelde","routeShortName":"S7","displayName":"S7","routeColor":"816da6","routeTextColor":"FFFFFF",
+           "realTime":true,"scheduled":true,"headsign":"Ahrensfelde","routeShortName":"S7","displayName":"S7 (3742)","routeColor":"816da6","routeTextColor":"FFFFFF",
            "intermediateStops":[{"name":"Jannowitzbrücke","lat":52.51,"lon":13.42,"arrival":"2026-12-30T22:14:00Z","departure":"2026-12-30T22:14:30Z"}],
            "alerts":[{"headerText":"Bauarbeiten","descriptionText":"x"},{"headerText":"Bauarbeiten","descriptionText":"y"}],
            "legGeometry":{"points":"","precision":6,"length":0}},
@@ -92,8 +92,10 @@ final class FahrplanTests: XCTestCase {
         let v = a.verbindungen[0], s = v.fahrten[0]
         XCTAssertEqual(s.linie, Linie(name: "S7", art: .sbahn, farbe: "816DA6", schrift: "FFFFFF"))
         XCTAssertEqual(s.verspaetung, 3)
-        XCTAssertEqual(s.von.gleis, "4")
+        XCTAssertEqual(s.von.gleis, "Gleis 4")
         XCTAssertTrue(s.von.gleisNeu)
+        XCTAssertEqual(s.von.name, "U Alexanderplatz")
+        XCTAssertEqual(s.nach.name, "Frankfurt (Oder)")
         XCTAssertFalse(s.nach.gleisNeu)
         XCTAssertEqual(s.zwischenhalte.map(\.name), ["Jannowitzbrücke"])
         XCTAssertEqual(s.hinweise, ["Bauarbeiten"])
@@ -225,8 +227,8 @@ final class RegenTests: XCTestCase {
 }
 
 final class FahrtTests: XCTestCase {
-    private let v = verbindung(fuss("23:08", "23:12"), fahrt("S7", "23:12", "23:22", ab: "Alexanderplatz", an: "Ostkreuz", gleis: "3", plus: 2),
-                               fuss("23:22", "23:25"), fahrt("S41", "23:27", "23:30", ab: "Ostkreuz", an: "Frankfurter Allee", gleis: "11"), fuss("23:30", "23:36"))
+    private let v = verbindung(fuss("23:08", "23:12"), fahrt("S7", "23:12", "23:22", ab: "Alexanderplatz", an: "Ostkreuz", gleis: "Gleis 3", plus: 2),
+                               fuss("23:22", "23:25"), fahrt("S41", "23:27", "23:30", ab: "Ostkreuz", an: "Frankfurter Allee", gleis: "Gleis 11"), fuss("23:30", "23:36"))
 
     private func stand(_ uhr: String) -> Fahrtstand { Fahrt.stand(v, puffer: 2, begonnen: t("23:00"), jetzt: t(uhr)) }
 

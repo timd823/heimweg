@@ -36,7 +36,7 @@ struct Fahrtstand: Codable, Hashable, Sendable {
 
     /// Eine Zeile, die sagt, was zu tun ist.
     var hinweis: String {
-        let bahnsteig = gleis.map { ", Gleis \($0)" } ?? ""
+        let bahnsteig = gleis.map { ", \($0)" } ?? ""
         switch phase {
         case .losgehen, .zurHaltestelle: return (ort ?? "Haltestelle") + bahnsteig
         case .fahren: return "Ausstieg \(ort ?? "am Ziel")"
@@ -113,14 +113,14 @@ enum Fahrt {
         let fahrten = v.fahrten
         if let f = fahrten.first, v.anlauf > 0 {
             alle.append(Meldung(id: "losgehen", zeit: v.losgehen(puffer: puffer), titel: "Jetzt losgehen",
-                                text: "\(f.linie?.name ?? "Abfahrt") um \(Zeit.uhr(f.start, zone)) ab \(f.von.name)" + (f.von.gleis.map { ", Gleis \($0)" } ?? "")))
+                                text: "\(f.linie?.name ?? "Abfahrt") um \(Zeit.uhr(f.start, zone)) ab \(f.von.name)" + (f.von.gleis.map { ", \($0)" } ?? "")))
         }
         for (i, f) in fahrten.enumerated() {
             // Zwei Minuten vorher, auf kurzen Fahrten eine.
             let vorher: TimeInterval = f.dauer >= 240 ? 120 : 60
             guard f.dauer > vorher else { continue }
             let danach = i + 1 < fahrten.count ? fahrten[i + 1] : nil
-            let weiter = danach.map { "Dann weiter mit \($0.linie?.name ?? "Anschluss") um \(Zeit.uhr($0.start, zone))" + ($0.von.gleis.map { ", Gleis \($0)" } ?? "") + "." }
+            let weiter = danach.map { "Dann weiter mit \($0.linie?.name ?? "Anschluss") um \(Zeit.uhr($0.start, zone))" + ($0.von.gleis.map { ", \($0)" } ?? "") + "." }
             alle.append(Meldung(id: "aussteigen-\(i)", zeit: f.ende.addingTimeInterval(-vorher), titel: "Gleich aussteigen: \(f.nach.name)",
                                 text: weiter ?? "Du bist um \(Zeit.uhr(v.ende, zone)) zu Hause."))
         }

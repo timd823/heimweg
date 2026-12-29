@@ -31,7 +31,7 @@ enum Demo {
         func halt(_ n: String, _ lat: Double, _ lon: Double, _ m: Int, gleis: String? = nil, spaet: Int = 0) -> Halt {
             Halt(name: n, ort: Punkt(lat: lat, lon: lon), gleis: gleis, zeit: in_(m), geplant: in_(m - spaet))
         }
-        let alex = halt("S+U Alexanderplatz", 52.5215, 13.4112, 0, gleis: "3", spaet: plus)
+        let alex = halt("S+U Alexanderplatz", 52.5215, 13.4112, 0, gleis: "Gleis 3", spaet: plus)
         let warschauer = halt("S+U Warschauer Straße", 52.5056, 13.4490, 8, spaet: plus)
         let steig = halt("S+U Warschauer Straße", 52.5059, 13.4492, 12)
         let boxi = halt("Simplonstraße", 52.5084, 13.4600, 16)

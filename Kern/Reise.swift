@@ -7,6 +7,7 @@ enum Art: String, Codable, Hashable, Sendable {
 struct Halt: Codable, Hashable, Sendable {
     var name: String
     var ort: Punkt
+    /// Fertig zum Anzeigen: "Gleis 3" oder "Steig C"
     var gleis: String?
     /// Das Gleis weicht vom Fahrplan ab.
     var gleisNeu = false
