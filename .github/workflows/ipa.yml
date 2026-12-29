@@ -1,0 +1,98 @@
+name: IPA bauen
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ipa
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  VERSION: 1.0.${{ github.run_number }}
+  HEIMWEG_KONTAKT: ${{ github.server_url }}/${{ github.repository }}
+
+jobs:
+  test:
+    name: Logik testen
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tests
+        shell: bash
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee test.log
+      - name: Protokoll ablegen
+        if: failure()
+        run: sh werkzeug/ausgabe.sh test.log
+
+  ipa:
+    name: IPA ohne Signatur
+    needs: test
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Projekt erzeugen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: |
+          brew install --quiet xcodegen
+          xcodegen generate
+
+      - name: App bauen
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project Heimweg.xcodeproj -scheme Heimweg -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath bau MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" HEIMWEG_KONTAKT="$HEIMWEG_KONTAKT" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log | grep -E '(error|warning):|BUILD'
+
+      - name: IPA packen und prüfen
+        run: |
+          mkdir -p Payload
+          cp -R bau/Build/Products/Release-iphoneos/Heimweg.app Payload/
+          zip -qry Heimweg.ipa Payload
+          app=Payload/Heimweg.app
+          lies() { /usr/libexec/PlistBuddy -c "Print $1" "$2/Info.plist"; }
+          {
+            ls -l Heimweg.ipa
+            unzip -l Heimweg.ipa
+            /usr/libexec/PlistBuddy -c Print $app/Info.plist
+            /usr/libexec/PlistBuddy -c Print $app/PlugIns/HeimwegAktivitaet.appex/Info.plist
+          } | tee pruefung.txt
+          test "$(lipo -archs $app/Heimweg)" = arm64
+          test -e $app/Assets.car
+          test "$(lies CFBundleShortVersionString $app)" = "$VERSION"
+          test "$(lies NSSupportsLiveActivities $app)" = true
+          test "$(lies UIBackgroundModes:0 $app)" = location
+          test "$(lies HeimwegKontakt $app)" = "$HEIMWEG_KONTAKT"
+          test "$(lies CFBundleIdentifier $app/PlugIns/HeimwegAktivitaet.appex)" = de.heimweg.app.aktivitaet
+
+      - name: Veröffentlichen
+        run: |
+          gh release create "v$VERSION" Heimweg.ipa --target "$GITHUB_SHA" --title "Heimweg $VERSION" \
+            --notes "Unsignierte IPA. Zum Installieren mit AltStore, SideStore oder Sideloadly öffnen, siehe README."
+
+      - name: Bilder aus dem Simulator
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[bilder]')
+        continue-on-error: true
+        run: bash werkzeug/bilder.sh
+
+      - name: Protokoll ablegen
+        if: always()
+        run: |
+          grep -hE 'error:|warning:' build.log bilder.log 2>/dev/null | sort -u | head -80 > meldungen.txt || true
+          tail -n 60 build.log > ende.txt 2>/dev/null || true
+          sh werkzeug/ausgabe.sh meldungen.txt ende.txt pruefung.txt bilder/*.png

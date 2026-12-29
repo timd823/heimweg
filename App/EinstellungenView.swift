@@ -1,0 +1,53 @@
+import SwiftUI
+
+struct EinstellungenView: View {
+    @Environment(Modell.self) private var modell
+    @Environment(\.dismiss) private var schliessen
+    @State private var suche = false
+
+    var body: some View {
+        @Bindable var modell = modell
+        NavigationStack {
+            Form {
+                Section("Zuhause") {
+                    Button { suche = true } label: {
+                        HStack {
+                            Label { Text(modell.zuhause?.adresse ?? "Festlegen").foregroundStyle(.primary) } icon: { Image(systemName: "house.fill").foregroundStyle(.green) }
+                            Spacer()
+                            Text("Ändern")
+                        }
+                    }
+                    .disabled(modell.heimweg != nil)
+                }
+                Section {
+                    Stepper(value: $modell.puffer, in: 0...15) {
+                        Label { Text(modell.puffer == 0 ? "Keine Reserve" : "\(modell.puffer) Min Reserve") } icon: { Image(systemName: "hourglass").foregroundStyle(.orange) }
+                    }
+                } footer: {
+                    Text("So viel früher sagt dir die App, dass du losmusst.")
+                }
+                Section {
+                    Toggle(isOn: $modell.melden) {
+                        Label { Text("Mitteilungen") } icon: { Image(systemName: "bell.badge.fill").foregroundStyle(.red) }
+                    }
+                } footer: {
+                    Text("Unterwegs meldet sich die App zum Losgehen, kurz vor dem Aussteigen und wenn ein Anschluss platzt.")
+                }
+                Section {
+                    Link("Fahrplan: Transitous und seine Quellen", destination: URL(string: "https://transitous.org/sources/")!)
+                    Link("Fußwege: © OpenStreetMap-Mitwirkende", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
+                    Link("Regen: Deutscher Wetterdienst über Bright Sky", destination: URL(string: "https://brightsky.dev/")!)
+                    if let code = Netz.quellcode { Link("Quellcode dieser App", destination: code) }
+                } header: {
+                    Text("Daten")
+                } footer: {
+                    Text("Dein Standort geht nur an diese Dienste, und nur solange du die App benutzt. Deine Adresse bleibt auf dem iPhone, für die Suche wird ihre Position verschickt.")
+                }
+            }
+            .navigationTitle("Einstellungen")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { schliessen() } } }
+            .sheet(isPresented: $suche) { SucheView().environment(modell) }
+        }
+    }
+}

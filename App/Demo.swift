@@ -1,0 +1,48 @@
+import Foundation
+
+/// Erfundene Daten für die Bilder aus dem Simulator: -demo <szene>. Auf dem iPhone passiert hier nichts.
+@MainActor
+enum Demo {
+    nonisolated static let szene: String? = UserDefaults.standard.string(forKey: "demo")
+    static var gross: Bool { ["gross", "verbindung", "unterwegs"].contains(szene) }
+    static var pfad: [Verbindung] { szene == "verbindung" ? [verbindung(ab: 9)] : [] }
+
+    static func einrichten(_ m: Modell) {
+        let hier = Punkt(lat: 52.5219, lon: 13.4132)
+        guard szene != "willkommen" else { return }
+        m.standort.vorgeben(hier)
+        let regen = Regen(werte: (0..<24).map { Regen.Wert(zeit: .now.addingTimeInterval(Double($0) * 300), menge: (3...9).contains($0) ? 1.8 : 0) })
+        let eilig = szene == "eilig"
+        let alle = (eilig ? [3, 13, 23] : [9, 19, 29, 39]).map { verbindung(ab: $0, plus: $0 == 9 || $0 == 3 ? 2 : 0) }
+        m.vorfuehren(Zuhause(name: "Zuhause", adresse: "Boxhagener Straße 12, Berlin", ort: ziel), Fahrplan.Antwort(verbindungen: alle, zuFuss: nil),
+                     verbindung(ab: 101), regen, regen)
+    }
+
+    /// Eine Live-Aktivität lässt iOS erst zu, wenn die App sichtbar ist.
+    static func starten(_ m: Modell) {
+        if szene == "unterwegs" || szene == "insel" { m.losgehen(verbindung(ab: -4)) }
+    }
+
+    private static let ziel = Punkt(lat: 52.5106, lon: 13.4601)
+
+    /// S-Bahn vom Alexanderplatz bis Warschauer Straße, dann eine Tram. "ab" sind die Minuten bis zur Abfahrt.
+    private static func verbindung(ab: Int, plus: Int = 0) -> Verbindung {
+        func in_(_ m: Int) -> Date { Date.now.addingTimeInterval(Double(ab + m) * 60 + 20) }
+        func halt(_ n: String, _ lat: Double, _ lon: Double, _ m: Int, gleis: String? = nil, spaet: Int = 0) -> Halt {
+            Halt(name: n, ort: Punkt(lat: lat, lon: lon), gleis: gleis, zeit: in_(m), geplant: in_(m - spaet))
+        }
+        let alex = halt("S+U Alexanderplatz", 52.5215, 13.4112, 0, gleis: "3", spaet: plus)
+        let warschauer = halt("S+U Warschauer Straße", 52.5056, 13.4490, 8, spaet: plus)
+        let steig = halt("S+U Warschauer Straße", 52.5059, 13.4492, 12)
+        let boxi = halt("Simplonstraße", 52.5084, 13.4600, 16)
+        return Verbindung(id: "demo\(ab)", abschnitte: [
+            Abschnitt(art: .fuss, von: halt("START", 52.5219, 13.4132, -4), nach: alex, meter: 280),
+            Abschnitt(art: .sbahn, linie: Linie(name: "S7", art: .sbahn, farbe: "816DA6", schrift: "FFFFFF"), richtung: "S Ahrensfelde", von: alex, nach: warschauer, echtzeit: true,
+                      zwischenhalte: [halt("S+U Jannowitzbrücke", 52.5147, 13.4180, 2), halt("S Ostbahnhof", 52.5103, 13.4346, 5)]),
+            Abschnitt(art: .fuss, von: warschauer, nach: steig, meter: 140),
+            Abschnitt(art: .tram, linie: Linie(name: "M13", art: .tram, farbe: "CC0A22", schrift: "FFFFFF"), richtung: "Wedding, Virchow-Klinikum", von: steig, nach: boxi, echtzeit: true,
+                      zwischenhalte: [halt("Libauer Straße", 52.5072, 13.4545, 14)]),
+            Abschnitt(art: .fuss, von: boxi, nach: halt("END", ziel.lat, ziel.lon, 20), meter: 310),
+        ], umstiege: 1)
+    }
+}

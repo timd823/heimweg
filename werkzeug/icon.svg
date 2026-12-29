@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E8BFF"/><stop offset="1" stop-color="#4331C9"/></linearGradient>
+    <linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE6FF"/></linearGradient>
+    <mask id="tuer"><rect width="1024" height="1024" fill="#fff"/><path d="M462 640 V508 a50 50 0 0 1 100 0 V640 Z" fill="#000"/></mask>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#g)"/>
+  <!-- Haus -->
+  <g mask="url(#tuer)">
+    <path d="M512 226 L262 432 M512 226 L762 432" stroke="url(#h)" stroke-width="74" stroke-linecap="round" fill="none" gradientUnits="userSpaceOnUse"/>
+    <path d="M512 262 L322 418 V588 a52 52 0 0 0 52 52 H650 a52 52 0 0 0 52 -52 V418 Z" fill="url(#h)"/>
+    <path d="M262 432 L512 226 L762 432" stroke="#fff" stroke-width="74" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+  <!-- Weg bis zur Tür -->
+  <path d="M512 640 C512 730 330 706 330 800 C330 872 430 880 512 880" stroke="#fff" stroke-opacity=".95" stroke-width="36" stroke-linecap="round" stroke-dasharray="0.1 66" fill="none"/>
+  <circle cx="560" cy="880" r="46" fill="#fff"/><circle cx="560" cy="880" r="25" fill="#3478F6"/>
+</svg>
