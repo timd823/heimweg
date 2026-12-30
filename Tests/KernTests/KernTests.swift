@@ -476,6 +476,19 @@ final class SchrankenTests: XCTestCase {
         XCTAssertEqual(Schranken.direkt(v, leer, jetzt: t("23:03")).dauer, 600)
     }
 
+    /// So steht der Übergang an der Daglfinger Straße in der Karte: je Gleis ein Punkt für die Straße und einer für den Gehweg.
+    func testGehwegpunkteVerdeckenDieStrasseNicht() throws {
+        let gehweg = Schranke(id: 1, ort: Punkt(lat: 52, lon: 13.01), bauart: .voll)
+        let strasse = Schranke(id: 2, ort: Punkt(lat: 52, lon: 13.0101), bauart: .voll, name: "Daglfinger Str.", ueberwacht: true)
+        let weg = [Punkt(lat: 52, lon: 13), Punkt(lat: 52, lon: 13.02)]
+        for liste in [[gehweg, strasse], [strasse, gehweg]] {
+            let q = Schranken.aufWeg(weg, liste)
+            XCTAssertEqual(q.count, 1)
+            XCTAssertEqual(q.first?.schranke.name, "Daglfinger Str.")
+            XCTAssertEqual(q.first?.schranke.vorlauf, 180)
+        }
+    }
+
     func testAltesAnschlussgleisZaehltNicht() {
         XCTAssertTrue(lage([zug("23:05")], schranke(.unbekannt, Punkt(lat: 52, lon: 13.02))).punkte.isEmpty)
         XCTAssertEqual(lage([zug("23:05")], schranke(.unbekannt)).punkte.count, 1)

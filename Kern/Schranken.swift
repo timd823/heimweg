@@ -165,9 +165,13 @@ enum Schranken {
         }.sorted { $0.meter < $1.meter }
         var liste: [(s: Schranke, meter: Double)] = []
         for t in treffer {
-            // Zwei Gleise nebeneinander sind zwei Punkte in der Karte, aber eine Schranke.
+            // Zwei Gleise nebeneinander sind zwei Punkte in der Karte, Gehwege oft noch mehr, aber es ist eine Schranke.
+            // Es zählt, was irgendein Punkt weiß, und davon das Vorsichtigere.
             if let l = liste.last, t.meter - l.meter < 60 {
-                if l.s.bauart == .halb, t.s.bauart != .halb { liste[liste.count - 1].s.bauart = t.s.bauart }
+                let i = liste.count - 1
+                if l.s.bauart != .voll, t.s.bauart != .halb { liste[i].s.bauart = t.s.bauart }
+                if t.s.ueberwacht == true { liste[i].s.ueberwacht = true }
+                if l.s.name == nil { liste[i].s.name = t.s.name }
             } else {
                 liste.append(t)
             }
