@@ -366,7 +366,9 @@ final class SchrankenTests: XCTestCase {
     private func lage(_ zuege: [Zug]?, _ s: Schranke? = nil) -> Schranken.Lage { Schranken.Lage(weg: weg, schranken: [s ?? schranke()], zuege: zuege, bis: t("23:59")) }
 
     func testLesen() throws {
-        let s = try Schranken.lesen(Data(#"{"version":0.6,"elements":[{"type":"node","id":1,"lat":52,"lon":13,"tags":{"railway":"level_crossing","crossing:barrier":"half"}},{"type":"node","id":2,"lat":52,"lon":13,"tags":{"railway":"level_crossing","crossing:barrier":"no"}},{"type":"node","id":3,"lat":52,"lon":13,"tags":{"railway":"level_crossing"}},{"type":"node","id":4,"lat":52,"lon":13,"tags":{"railway":"crossing"}},{"type":"node","id":5000000000,"lat":52,"lon":13,"tags":{"railway":"crossing","crossing:barrier":"full"}}]}"#.utf8))
+        let s = try Schranken.lesen(Data(#"{"version":0.6,"elements":[{"type":"node","id":1,"lat":52,"lon":13,"tags":{"railway":"level_crossing","crossing:barrier":"half"}},{"type":"node","id":2,"lat":52,"lon":13,"tags":{"railway":"level_crossing","crossing:barrier":"no"}},{"type":"node","id":3,"lat":52,"lon":13,"tags":{"railway":"level_crossing"}},{"type":"node","id":4,"lat":52,"lon":13,"tags":{"railway":"crossing"}},{"type":"node","id":5000000000,"lat":52,"lon":13,"tags":{"railway":"crossing","crossing:barrier":"full","railway:ref":"BÜ Dorfstraße","crossing:supervision":"camera"}}]}"#.utf8))
+        XCTAssertEqual(s.map(\.name), [nil, nil, "Dorfstraße"])
+        XCTAssertEqual(s.map(\.vorlauf), [60, 120, 180])
         XCTAssertEqual(s.map(\.id), [1, 3, 5_000_000_000])
         XCTAssertEqual(s.map(\.bauart), [.halb, .unbekannt, .voll])
     }
@@ -459,6 +461,12 @@ final class SchrankenTests: XCTestCase {
         XCTAssertEqual(Schranken.direkt(v, nil, jetzt: t("23:03")).ende, t("23:13"))
         let leer = Schranken.Lage(weg: weg, schranken: [], zuege: [], bis: nil)
         XCTAssertEqual(Schranken.direkt(v, leer, jetzt: t("23:03")).dauer, 600)
+    }
+
+    func testAltesAnschlussgleisZaehltNicht() {
+        XCTAssertTrue(lage([zug("23:05")], schranke(.unbekannt, Punkt(lat: 52, lon: 13.02))).punkte.isEmpty)
+        XCTAssertEqual(lage([zug("23:05")], schranke(.unbekannt)).punkte.count, 1)
+        XCTAssertEqual(lage(nil, schranke(.unbekannt)).punkte.count, 1)
     }
 
     func testOhneZugzeitenWirdWartenEingeplant() {

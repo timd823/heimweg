@@ -3,7 +3,7 @@ import SwiftUI
 /// Liquid Glass ab iOS 26, davor die Knöpfe und Materialien von iOS 17.
 extension View {
     @ViewBuilder func hauptknopf() -> some View {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, *), !Demo.ohneGlas {
             buttonStyle(.glassProminent)
         } else {
             buttonStyle(.borderedProminent)
@@ -11,7 +11,7 @@ extension View {
     }
 
     @ViewBuilder func nebenknopf() -> some View {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, *), !Demo.ohneGlas {
             buttonStyle(.glass)
         } else {
             buttonStyle(.bordered)
@@ -20,7 +20,7 @@ extension View {
 
     /// Unter iOS 26 ist ein halb offenes Blatt von sich aus aus Glas, das darf man nicht überdecken.
     @ViewBuilder func blattgrund() -> some View {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, *), !Demo.ohneGlas {
             self
         } else {
             presentationBackground(.regularMaterial)
@@ -51,7 +51,7 @@ extension View {
 extension View {
     /// Schwebt über der Karte: Glas ab iOS 26, davor Material mit Schatten. Nur für Bedienelemente, nie auf dem Glasblatt.
     @ViewBuilder func schwebend(gewaehlt: Bool = false, id: String, in raum: Namespace.ID) -> some View {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, *), !Demo.ohneGlas {
             glassEffect(gewaehlt ? .regular.tint(.blue).interactive() : .regular.interactive(), in: .capsule).glassEffectID(id, in: raum)
         } else {
             background(gewaehlt ? AnyShapeStyle(.blue) : AnyShapeStyle(.regularMaterial), in: .capsule)
@@ -71,7 +71,7 @@ struct Glasgruppe<Inhalt: View>: View {
     @ViewBuilder var inhalt: Inhalt
 
     var body: some View {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, *), !Demo.ohneGlas {
             GlassEffectContainer(spacing: abstand) { inhalt }
         } else {
             inhalt

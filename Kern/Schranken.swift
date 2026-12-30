@@ -10,9 +10,13 @@ struct Schranke: Codable, Hashable, Sendable {
     var id: Int64
     var ort: Punkt
     var bauart: Bauart
+    /// Meist die Straße, etwa "Daglfinger Str."
+    var name: String?
+    /// Jemand schaut nach, ob der Übergang frei ist, bevor der Zug ein Signal bekommt. Das dauert.
+    var ueberwacht: Bool?
 
-    /// Sekunden, die sie vor dem Zug schon zu ist. Halbschranken schließen erst kurz vorher.
-    var vorlauf: TimeInterval { bauart == .halb ? 60 : 120 }
+    /// Sekunden, die sie vor dem Zug schon zu ist. Einfache Halbschranken schließen erst kurz vorher.
+    var vorlauf: TimeInterval { ueberwacht == true ? 180 : bauart == .halb ? 60 : 120 }
 }
 
 /// Ein Zug zwischen zwei Halten.
@@ -47,6 +51,7 @@ struct Kasten: Codable, Hashable, Sendable {
 struct Schrankenplan: Codable, Hashable, Sendable {
     struct Stelle: Codable, Hashable, Sendable {
         var ort: Punkt
+        var name: String?
         /// Wann man dort ankommt.
         var ankunft: Date
         /// Dann ist voraussichtlich zu: um die Ankunft herum, sonst die nächste Schließung danach.
@@ -89,15 +94,22 @@ enum Schranken {
             let art: Schranke.Bauart
             switch p.tags?["crossing:barrier"] {
             case "no": return nil
-            case "half", "double_half": art = .halb
+            case "half": art = .halb
             case nil:
                 // Bei Fußgängerübergängen ohne Angabe ist fast nie eine Schranke, bei Straßen oft.
                 guard p.tags?["railway"] == "level_crossing" else { return nil }
                 art = .unbekannt
             default: art = .voll
             }
-            return Schranke(id: p.id, ort: Punkt(lat: p.lat, lon: p.lon), bauart: art)
+            return Schranke(id: p.id, ort: Punkt(lat: p.lat, lon: p.lon), bauart: art, name: name(p.tags?["name"] ?? p.tags?["railway:ref"]),
+                            ueberwacht: ["camera", "attendant", "yes"].contains(p.tags?["crossing:supervision"] ?? "") ? true : nil)
         }
+    }
+
+    /// Aus "BÜ Thomas-Hauser-Straße" wird "Thomas-Hauser-Straße". Reine Nummern sagen einem nichts.
+    private static func name(_ roh: String?) -> String? {
+        guard let n = roh?.replacingOccurrences(of: #"^(BÜ|Bü|Bahnübergang)\s+"#, with: "", options: .regularExpression), n.filter(\.isLetter).count >= 4 else { return nil }
+        return n
     }
 
     /// Alle Züge, die in einem Zeitraum durch das Rechteck fahren.
@@ -196,6 +208,8 @@ enum Schranken {
 
         init(weg: [Punkt], schranken: [Schranke], zuege: [Zug]?, bis: Date?) {
             punkte = Schranken.aufWeg(weg, schranken, zuege: zuege ?? []).map { Punktlage(querung: $0, sperren: Schranken.sperren($0.schranke, zuege ?? [])) }
+                // Ohne Angabe zur Schranke und ohne Züge ist es meist ein altes Anschlussgleis.
+                .filter { zuege == nil || $0.querung.schranke.bauart != .unbekannt || !$0.sperren.isEmpty }
             self.bis = zuege == nil ? nil : bis
         }
 
@@ -214,7 +228,7 @@ enum Schranken {
                     frei = false
                     warten += max(0, s.bis.timeIntervalSince(an))
                 }
-                stellen.append(Schrankenplan.Stelle(ort: p.querung.schranke.ort, ankunft: an, zuVon: zeigen?.von, zuBis: zeigen?.bis, zug: zeigen?.zug, offen: stoert == nil))
+                stellen.append(Schrankenplan.Stelle(ort: p.querung.schranke.ort, name: p.querung.schranke.name, ankunft: an, zuVon: zeigen?.von, zuBis: zeigen?.bis, zug: zeigen?.zug, offen: stoert == nil))
             }
             return (stellen, warten, frei)
         }
@@ -282,7 +296,7 @@ enum Schranken {
         var neu = v
         let dauer = v.ersteFahrt == nil ? v.dauer : v.anlauf
         neu.schranken = Schrankenplan(stellen: lage.punkte.map {
-            Schrankenplan.Stelle(ort: $0.querung.schranke.ort, ankunft: start.addingTimeInterval(dauer * $0.querung.anteil), offen: true)
+            Schrankenplan.Stelle(ort: $0.querung.schranke.ort, name: $0.querung.schranke.name, ankunft: start.addingTimeInterval(dauer * $0.querung.anteil), offen: true)
         }, warten: pauschal, geschaetzt: false)
         return neu
     }

@@ -21,7 +21,7 @@ Die App braucht iOS 17 oder neuer. Das Glas-Design gibt es ab iOS 26, davor sieh
 
 ## Wie genau die Schranken sind
 
-Wann eine Schranke wirklich schließt, veröffentlicht niemand. Die App schätzt es: Sie nimmt die Züge aus dem Fahrplan samt Echtzeit und rechnet aus, wann sie am Übergang vorbeikommen. Davor rechnet sie mit einer bis zwei Minuten geschlossener Schranke, davor und danach mit weiteren 30 bis 60 Sekunden Luft.
+Wann eine Schranke wirklich schließt, veröffentlicht niemand. Die App schätzt es: Sie nimmt die Züge aus dem Fahrplan samt Echtzeit und rechnet aus, wann sie am Übergang vorbeikommen. Je nach Bauart gilt die Schranke eine bis drei Minuten vor dem Zug als zu, dazu kommen vorn und hinten 30 bis 60 Sekunden Luft.
 
 - **Güterzüge, Sonderzüge und Rangierfahrten fehlen**, sie stehen in keinem Fahrplan.
 - Geplant wird bis zum ersten Einsteigen. Schranken auf dem letzten Stück nach der Bahn zählen nicht mit.

@@ -87,14 +87,16 @@ struct Andreaskreuz: View {
         ZStack {
             ForEach([-1.0, 1.0], id: \.self) { seite in
                 Capsule().fill(.white)
-                    .overlay(HStack(spacing: groesse * 0.32) { ForEach(0..<2, id: \.self) { _ in Rectangle().fill(.red).frame(width: groesse * 0.3) } })
+                    .overlay(HStack(spacing: groesse * 0.5) { ForEach(0..<2, id: \.self) { _ in Rectangle().fill(.red).frame(width: groesse * 0.3) } })
                     .clipShape(.capsule)
-                    .overlay(Capsule().strokeBorder(.black.opacity(0.18), lineWidth: 0.5))
+                    .overlay(Capsule().strokeBorder(.black.opacity(0.35), lineWidth: 0.75))
                     .frame(width: groesse * 1.15, height: groesse * 0.27)
                     .rotationEffect(.degrees(38 * seite))
             }
         }
-        .frame(width: groesse, height: groesse)
+        .frame(width: groesse * 1.1, height: groesse)
+        // Als fertiges Bild, sonst färbt das Glas darunter die Farben um.
+        .drawingGroup()
         .accessibilityHidden(true)
     }
 }

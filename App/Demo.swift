@@ -4,6 +4,8 @@ import Foundation
 @MainActor
 enum Demo {
     nonisolated static let szene: String? = UserDefaults.standard.string(forKey: "demo")
+    /// Zeigt auf iOS 26 die Fassung für ältere Geräte: -ohneglas YES.
+    nonisolated static let ohneGlas = UserDefaults.standard.bool(forKey: "ohneglas")
     static var gross: Bool { ["gross", "verbindung", "unterwegs", "daheim", "schranke", "radunterwegs"].contains(szene) || UserDefaults.standard.bool(forKey: "gross") }
     static var pfad: [Verbindung] { szene == "verbindung" ? [verbindung(ab: 9)] : [] }
 
@@ -13,9 +15,18 @@ enum Demo {
         m.standort.vorgeben(hier)
         guard szene != "suche" else { return }
         if ["rad", "schranke", "radunterwegs"].contains(szene) { return radeln(m) }
-        let daheim = szene == "daheim" || szene == "ziel"
+        let daheim = ["daheim", "daheimkarte", "ziel", "bahnhof"].contains(szene)
         if daheim { m.standort.vorgeben(ziel) }
         let regen = Regen(werte: (0..<24).map { Regen.Wert(zeit: .now.addingTimeInterval(Double($0) * 300), menge: (3...9).contains($0) ? 1.8 : 0) })
+        if szene == "bahnhof" {
+            // Mit dem E-Scooter von zu Hause zum Ostkreuz, 1,1 km bei 20 km/h.
+            let weg = [(52.5106, 13.4601), (52.5089, 13.4622), (52.5077, 13.4668), (52.5049, 13.4689), (52.5030, 13.4691)].map { Punkt(lat: $0.0, lon: $0.1) }
+            func ende(_ p: Punkt, _ s: Double) -> Halt { Halt(name: "", ort: p, zeit: .now.addingTimeInterval(s), geplant: .now.addingTimeInterval(s)) }
+            m.vorfuehren(zuhause: Ziel(name: "Zuhause", adresse: "Boxhagener Straße 12, Berlin", ort: ziel), ziel: Ziel(name: "S Ostkreuz", adresse: "Bahnhof", ort: weg[4], bahnhof: true), modus: .scooter,
+                         Fahrplan.Antwort(verbindungen: [], direkt: Verbindung(id: "roller", abschnitte: [Abschnitt(art: .scooter, von: ende(weg[0], 0), nach: ende(weg[4], 198), meter: 1100, weg: weg)], umstiege: 0)),
+                         lage: nil, letzte: nil, regen: regen, bahnhoefe: [], zuletzt: [])
+            return
+        }
         let eilig = szene == "eilig"
         let alle = (eilig ? [3, 13, 23] : [9, 19, 29, 39]).map { verbindung(ab: $0, plus: $0 == 9 || $0 == 3 ? 2 : 0) }
         func bahnhof(_ n: String, _ lat: Double, _ lon: Double) -> Ziel { Ziel(name: n, adresse: "Bahnhof", ort: Punkt(lat: lat, lon: lon), bahnhof: true) }
@@ -37,7 +48,7 @@ enum Demo {
             Zug(name: "S8", weg: [Punkt(lat: ort.lat - 0.004, lon: ort.lon), Punkt(lat: ort.lat + 0.004, lon: ort.lon)],
                 ab: .now.addingTimeInterval(minute * 60 - 30), an: .now.addingTimeInterval(minute * 60 + 30), echtzeit: true)
         }
-        let lage = Schranken.Lage(weg: weg, schranken: [Schranke(id: 1, ort: ort, bauart: .voll)], zuege: [zug(2.6), zug(17)], bis: .now.addingTimeInterval(7200))
+        let lage = Schranken.Lage(weg: weg, schranken: [Schranke(id: 1, ort: ort, bauart: .voll, name: "Daglfinger Str.")], zuege: [zug(2.6), zug(17)], bis: .now.addingTimeInterval(7200))
         m.vorfuehren(zuhause: ziel, ziel: nil, modus: .rad, Fahrplan.Antwort(verbindungen: [], direkt: fahrt), lage: lage, letzte: nil,
                      regen: Regen(werte: (0..<24).map { Regen.Wert(zeit: .now.addingTimeInterval(Double($0) * 300), menge: 0) }), bahnhoefe: [], zuletzt: [])
     }

@@ -19,9 +19,9 @@ xcrun simctl privacy "$geraet" grant location "$app"
 xcrun simctl location "$geraet" set 52.5219,13.4132
 mkdir -p bilder
 bild() { xcrun simctl io "$geraet" screenshot "bilder/$1.png" < /dev/null; sips -Z 1300 "bilder/$1.png" > /dev/null; }
-while read -r name szene licht; do
+while read -r name szene licht mehr; do
   xcrun simctl ui "$geraet" appearance "$licht" < /dev/null
-  xcrun simctl launch --terminate-running-process "$geraet" "$app" -demo "$szene" < /dev/null
+  xcrun simctl launch --terminate-running-process "$geraet" "$app" -demo "$szene" $mehr < /dev/null
   sleep 7
   bild "$name"
 done <<ENDE
@@ -38,6 +38,9 @@ rad-dunkel rad dark
 schranke schranke light
 radunterwegs-dunkel radunterwegs dark
 daheim daheim light
+daheimkarte daheimkarte light
+bahnhof bahnhof light
+ohneglas rad light -ohneglas YES
 ziel ziel light
 insel insel light
 ENDE

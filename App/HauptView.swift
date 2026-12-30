@@ -84,7 +84,7 @@ struct KarteView: View {
                 }
             }
             ForEach(Array((verbindung?.schranken?.stellen ?? []).enumerated()), id: \.offset) { _, s in
-                Annotation("Bahnübergang", coordinate: s.ort.koordinate) { Andreaskreuz(groesse: 22).shadow(radius: 2) }
+                Annotation(s.name ?? "Bahnübergang", coordinate: s.ort.koordinate) { Andreaskreuz(groesse: 22).shadow(radius: 2) }
             }
             if let z = modell.ziel {
                 Marker(z.name, systemImage: modell.nachHause ? "house.fill" : z.symbol, coordinate: z.ort.koordinate).tint(modell.nachHause ? .green : .blue)
@@ -92,6 +92,7 @@ struct KarteView: View {
         }
         .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .including([.publicTransport])))
         .mapControls { MapCompass() }
+        .onAppear { if verbindung == nil { zeigen() } }
         .onChange(of: verbindung?.id) { zeigen() }
         .onChange(of: modell.ziel) { zeigen() }
         .onChange(of: folgen) { _, an in withAnimation(.smooth) { ausschnitt = an ? .userLocation(fallback: .automatic) : .automatic } }
@@ -99,7 +100,11 @@ struct KarteView: View {
 
     private func zeigen() {
         folgen = false
-        withAnimation(.smooth) { ausschnitt = .automatic }
+        // Ohne Weg gibt es nur einen Punkt, da würde die Karte ganz nah heranfahren.
+        let ort = verbindung == nil ? (modell.standort.ort ?? modell.ziel?.ort) : nil
+        withAnimation(.smooth) {
+            ausschnitt = ort.map { .region(MKCoordinateRegion(center: $0.koordinate, latitudinalMeters: 2500, longitudinalMeters: 2500)) } ?? .automatic
+        }
     }
 
     private func punkte(_ a: Abschnitt) -> [CLLocationCoordinate2D] {

@@ -52,8 +52,9 @@ struct BlattView: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .disabled(modell.heimweg != nil)
-            .accessibilityHint("Ziel ändern")
+            // Nicht "disabled", das würde die Überschrift ausgrauen.
+            .allowsHitTesting(modell.heimweg == nil)
+            .accessibilityHint(modell.heimweg == nil ? "Ziel ändern" : "")
             Spacer(minLength: 0)
             if modell.laedt { ProgressView().transition(.opacity) }
             Button { einstellungen = true } label: {
@@ -159,7 +160,8 @@ private struct RatView: View {
 
     private var kacheln: some View {
         HStack(alignment: .top, spacing: 12) {
-            if modell.modus != .fuss { LetzteKachel(jetzt: jetzt) }
+            // Wer selbst bis nach Hause fahren kann, strandet nicht.
+            if modell.modus == .bahn || modell.letzte != nil && modell.modus != .fuss { LetzteKachel(jetzt: jetzt) }
             if let regen = modell.regenHier, let aussicht = regen.aussicht(jetzt) {
                 RegenKachel(aussicht: aussicht, schirm: schirm)
             }
@@ -372,11 +374,11 @@ struct SchrankenKarte: View {
                 HStack(spacing: 12) {
                     Andreaskreuz(groesse: 26)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Bahnübergang um \(Zeit.uhr(s.ankunft))").font(.subheadline.weight(.semibold))
+                        Text("\(s.name ?? "Bahnübergang") um \(Zeit.uhr(s.ankunft))").font(.subheadline.weight(.semibold)).lineLimit(1)
                         Text(zeile(s)).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
-                    Text(!plan.geschaetzt ? "Unklar" : s.offen ? "Offen" : "Zu")
+                    Text(!plan.geschaetzt ? "Unklar" : s.offen ? "Wohl offen" : "Wohl zu").lineLimit(1).fixedSize()
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(farbe(s))
                         .padding(.horizontal, 10).padding(.vertical, 5)
