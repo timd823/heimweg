@@ -24,6 +24,12 @@ while read -r name szene licht mehr; do
   xcrun simctl launch --terminate-running-process "$geraet" "$app" -demo "$szene" $mehr < /dev/null
   sleep 7
   bild "$name"
+  # Ist der Mac langsam, ist das Bild noch fast leer und deshalb klein.
+  for _ in 1 2 3 4 5; do
+    [ "$(stat -f %z "bilder/$name.png")" -ge 90000 ] && break
+    sleep 5
+    bild "$name"
+  done
 done <<ENDE
 willkommen willkommen light
 suche suche light
