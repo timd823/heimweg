@@ -150,6 +150,7 @@ private struct RatView: View {
     }
 
     @ViewBuilder private func schranken(_ v: Verbindung) -> some View {
+        if v.mitScooter { MitnahmeHinweis() }
         if let s = v.schranken {
             SchrankenKarte(plan: s)
         } else if modell.schrankenUnklar {
@@ -197,6 +198,13 @@ private struct RatView: View {
 }
 
 // MARK: Karten
+
+struct MitnahmeHinweis: View {
+    var body: some View {
+        Label("Scooter im Zug zusammenklappen. Ob er mitdarf, regelt der Betreiber.", systemImage: "scooter")
+            .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
 
 private struct FahrtKarte: View {
     let verbindung: Verbindung

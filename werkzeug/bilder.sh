@@ -40,6 +40,8 @@ radunterwegs-dunkel radunterwegs dark
 daheim daheim light
 daheimkarte daheimkarte light
 bahnhof bahnhof light
+scooterzug scooterzug light
+scooterzug-dunkel scooterzug dark -gross YES
 ohneglas rad light -ohneglas YES
 ziel ziel light
 insel insel light

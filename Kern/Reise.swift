@@ -64,6 +64,9 @@ struct Verbindung: Codable, Hashable, Identifiable, Sendable {
     var entfaellt: Bool { abschnitte.contains { $0.entfaellt || $0.istFahrt && ($0.von.entfaellt || $0.nach.entfaellt) } }
     var echtzeit: Bool { fahrten.contains(where: \.echtzeit) }
 
+    /// Der Scooter fährt in der Bahn mit, weil es danach mit ihm weitergeht.
+    var mitScooter: Bool { ersteFahrt != nil && abschnitte.last?.art == .scooter }
+
     /// Weg bis zur ersten Abfahrt.
     var anlauf: TimeInterval {
         abschnitte.prefix { !$0.istFahrt }.reduce(0) { $0 + $1.dauer }

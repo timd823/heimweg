@@ -305,6 +305,19 @@ final class ModusTests: XCTestCase {
         XCTAssertTrue(Fahrplan.auffrischen("x", modus: .rad).absoluteString.contains("preTransitModes=BIKE"))
     }
 
+    func testScooterFaehrtImZugMit() throws {
+        let a = Punkt(lat: 50.9916, lon: 7.1350), b = Punkt(lat: 50.9580, lon: 6.9700)
+        for u in [Fahrplan.naechste(von: a, nach: b, ab: t("23:00"), modus: .scooter), Fahrplan.spaeteste(von: a, nach: b, bis: t("23:00"), modus: .scooter)].map(\.absoluteString) {
+            XCTAssertTrue(u.contains("postTransitModes=BIKE") && u.contains("SUBURBAN"), u)
+            XCTAssertFalse(u.contains("BUS") || u.contains("TRAM") || u.contains("SUBWAY"), u)
+        }
+        XCTAssertTrue(Fahrplan.auffrischen("x", modus: .scooter).absoluteString.contains("postTransitModes=BIKE"))
+        XCTAssertFalse(Fahrplan.naechste(von: a, nach: b, ab: t("23:00"), modus: .rad).absoluteString.contains("postTransitModes"))
+        XCTAssertFalse(Fahrplan.naechste(von: a, nach: b, ab: t("23:00"), modus: .scooter, tempo: Tempo(mitnehmen: false)).absoluteString.contains("ransitModes=HIGHSPEED"))
+        // Einstellungen aus älteren Fassungen bleiben lesbar.
+        XCTAssertEqual(try JSONDecoder().decode(Tempo.self, from: Data(#"{"rad":18,"scooter":15}"#.utf8)), Tempo(rad: 18, scooter: 15, mitnehmen: true))
+    }
+
     func testRadWirdZumScooter() throws {
         let json = Data(#"{"itineraries":[],"direct":[{"id":"d","startTime":"2026-12-30T22:00:00Z","transfers":0,"legs":[{"mode":"BIKE","from":{"name":"START","lat":52.5,"lon":13.4},"to":{"name":"END","lat":52.52,"lon":13.45},"startTime":"2026-12-30T22:00:00Z","endTime":"2026-12-30T22:12:00Z","distance":4000}]}]}"#.utf8)
         let s = try XCTUnwrap(Fahrplan.lesen(json, modus: .scooter).direkt)

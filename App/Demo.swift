@@ -14,6 +14,7 @@ enum Demo {
         guard szene != "willkommen" else { return }
         m.standort.vorgeben(hier)
         guard szene != "suche" else { return }
+        if szene == "scooterzug" { return mitnehmen(m) }
         if ["rad", "schranke", "radunterwegs"].contains(szene) { return radeln(m) }
         let daheim = ["daheim", "daheimkarte", "ziel", "bahnhof"].contains(szene)
         if daheim { m.standort.vorgeben(ziel) }
@@ -51,6 +52,25 @@ enum Demo {
         let lage = Schranken.Lage(weg: weg, schranken: [Schranke(id: 1, ort: ort, bauart: .voll, name: "Daglfinger Str.")], zuege: [zug(2.6), zug(17)], bis: .now.addingTimeInterval(7200))
         m.vorfuehren(zuhause: ziel, ziel: nil, modus: .rad, Fahrplan.Antwort(verbindungen: [], direkt: fahrt), lage: lage, letzte: nil,
                      regen: Regen(werte: (0..<24).map { Regen.Wert(zeit: .now.addingTimeInterval(Double($0) * 300), menge: 0) }), bahnhoefe: [], zuletzt: [])
+    }
+
+    /// Mit dem E-Scooter zum Bahnhof, mit der S-Bahn nach Köln und dort weiter.
+    private static func mitnehmen(_ m: Modell) {
+        let start = Punkt(lat: 50.9916, lon: 7.1350), gladbach = Punkt(lat: 50.9905, lon: 7.1213), muelheim = Punkt(lat: 50.9583, lon: 7.0135), ziel = Punkt(lat: 50.9580, lon: 6.9700)
+        m.standort.vorgeben(start)
+        func halt(_ n: String, _ p: Punkt, _ minute: Double, _ gleis: String? = nil) -> Halt {
+            Halt(name: n, ort: p, gleis: gleis, zeit: .now.addingTimeInterval(minute * 60 + 20), geplant: .now.addingTimeInterval(minute * 60 + 20))
+        }
+        func fahrt(_ ab: Double) -> Verbindung {
+            let ein = halt("Bergisch Gladbach", gladbach, ab, "Gleis 1"), aus = halt("Köln-Mülheim", muelheim, ab + 11)
+            return Verbindung(id: "zug\(ab)", abschnitte: [
+                Abschnitt(art: .scooter, von: halt("START", start, ab - 3), nach: ein, meter: 1000),
+                Abschnitt(art: .sbahn, linie: Linie(name: "S11", art: .sbahn, farbe: nil, schrift: nil), richtung: "Düsseldorf Flughafen", von: ein, nach: aus, echtzeit: true),
+                Abschnitt(art: .scooter, von: aus, nach: halt("END", ziel, ab + 24), meter: 4300),
+            ], umstiege: 0)
+        }
+        m.vorfuehren(zuhause: Ziel(name: "Zuhause", adresse: "Köln", ort: ziel), ziel: nil, modus: .scooter, Fahrplan.Antwort(verbindungen: [fahrt(12), fahrt(32), fahrt(52)], direkt: nil),
+                     lage: nil, letzte: nil, regen: Regen(werte: (0..<24).map { Regen.Wert(zeit: .now.addingTimeInterval(Double($0) * 300), menge: 0) }), bahnhoefe: [], zuletzt: [])
     }
 
     /// Eine Live-Aktivität lässt iOS erst zu, wenn die App sichtbar ist.

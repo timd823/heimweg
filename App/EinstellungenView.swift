@@ -40,6 +40,16 @@ struct EinstellungenView: View {
                 }
                 .disabled(modell.heimweg != nil)
                 Section {
+                    Toggle(isOn: $modell.tempo.mitnehmen) {
+                        Label { Text("E-Scooter im Zug mitnehmen") } icon: { Image(systemName: "train.side.front.car").foregroundStyle(.blue) }
+                    }
+                } footer: {
+                    Text(modell.tempo.mitnehmen
+                        ? "Mit dem Scooter zum Bahnhof, zusammengeklappt in den Zug und danach weiterfahren. Gesucht werden nur Züge und S-Bahnen, denn in U-Bahn, Tram und Bus ist er in vielen Städten verboten. Auch bei manchen S-Bahnen gelten eigene Regeln."
+                        : "Der Scooter bleibt am Bahnhof stehen, danach geht es zu Fuß weiter.")
+                }
+                .disabled(modell.heimweg != nil)
+                Section {
                     Toggle(isOn: $modell.melden) {
                         Label { Text("Mitteilungen") } icon: { Image(systemName: "bell.badge.fill").foregroundStyle(.red) }
                     }

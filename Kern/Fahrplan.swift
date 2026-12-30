@@ -12,7 +12,7 @@ enum Fahrplan {
 
     /// Die nächsten Verbindungen ab jetzt.
     static func naechste(von: Punkt, nach: Punkt, ab: Date, modus: Modus = .bahn, tempo: Tempo = Tempo()) -> URL {
-        var felder = strecke(von, nach) + eigene(modus, tempo) + [("time", Zeit.schreiben(ab)), ("numItineraries", "6"), ("maxItineraries", "10")]
+        var felder = strecke(von, nach) + eigene(modus, tempo) + nurZuege(modus, tempo) + [("time", Zeit.schreiben(ab)), ("numItineraries", "6"), ("maxItineraries", "10")]
         // Leer heißt: gar kein Bus und keine Bahn.
         if modus == .fuss { felder += [("transitModes", ""), ("maxDirectTime", "14400")] }
         if modus.faehrt { felder += [("directModes", "BIKE"), ("maxDirectTime", "7200")] }
@@ -21,7 +21,7 @@ enum Fahrplan {
 
     /// Die spätesten Verbindungen, die bis zu einer Uhrzeit ankommen.
     static func spaeteste(von: Punkt, nach: Punkt, bis: Date, modus: Modus = .bahn, tempo: Tempo = Tempo()) -> URL {
-        adresse("/api/v6/plan", strecke(von, nach) + eigene(modus, tempo) + [
+        adresse("/api/v6/plan", strecke(von, nach) + eigene(modus, tempo) + nurZuege(modus, tempo) + [
             ("time", Zeit.schreiben(bis)), ("arriveBy", "true"), ("numItineraries", "8"), ("maxItineraries", "12"), ("detailedLegs", "false"),
         ])
     }
@@ -31,10 +31,16 @@ enum Fahrplan {
         adresse("/api/v6/refresh-itinerary", [("itineraryId", id), ("language", "de"), ("maxPreTransitTime", "1500"), ("maxPostTransitTime", "1500")] + eigene(modus, tempo))
     }
 
-    /// Mit Rad oder Scooter zum Bahnhof, danach zu Fuß. Auch für den E-Scooter gibt es nur die Wege für Fahrräder.
+    /// Mit Rad oder Scooter zum Bahnhof, danach zu Fuß oder mit dem mitgenommenen Scooter. Auch für den E-Scooter gibt es nur die Wege für Fahrräder.
     private static func eigene(_ modus: Modus, _ tempo: Tempo) -> [(String, String)] {
         guard let v = tempo.proSekunde(modus) else { return [] }
         return [("preTransitModes", "BIKE"), ("cyclingSpeed", String(format: "%.3f", locale: Locale(identifier: "en_US_POSIX"), v))]
+            + (tempo.nimmtMit(modus) ? [("postTransitModes", "BIKE")] : [])
+    }
+
+    /// In U-Bahn, Tram und Bus sind E-Scooter in vielen Städten verboten. Wer ihn mitnimmt, bekommt deshalb nur Züge und S-Bahnen.
+    private static func nurZuege(_ modus: Modus, _ tempo: Tempo) -> [(String, String)] {
+        tempo.nimmtMit(modus) ? [("transitModes", "HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_FAST_RAIL,REGIONAL_RAIL,SUBURBAN")] : []
     }
 
     static func lesen(_ daten: Data, modus: Modus = .bahn) throws -> Antwort {

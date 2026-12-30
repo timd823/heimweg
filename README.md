@@ -3,7 +3,8 @@
 iOS-App, die dir sagt, wann du losmusst, um nach Hause zu kommen oder von zu Hause zum Bahnhof. Mit Bus und Bahn, Fahrrad, E-Scooter oder zu Fuß.
 
 - **Losgehen in 8 Min:** Fußweg und ein paar Minuten Reserve sind schon eingerechnet.
-- **Fahrmodi:** Bus und Bahn, Fahrrad (25 km/h), E-Scooter (20 km/h) oder zu Fuß. Das Tempo lässt sich ändern. Mit Rad und Scooter sucht die App auch den Weg zum Bahnhof plus Bahn, das Rad bleibt dann dort stehen.
+- **Fahrmodi:** Bus und Bahn, Fahrrad (25 km/h), E-Scooter (20 km/h) oder zu Fuß. Das Tempo lässt sich ändern. Mit Rad und Scooter sucht die App auch den Weg zum Bahnhof plus Bahn. Das Rad bleibt dort stehen.
+- **E-Scooter im Zug:** Mit dem Scooter zum Bahnhof, zusammengeklappt mitnehmen und nach dem Aussteigen weiterfahren. Gesucht werden dafür nur Züge und S-Bahnen, weil er in U-Bahn, Tram und Bus vielerorts verboten ist. Auch bei manchen S-Bahnen gelten eigene Regeln, im Zweifel beim Betreiber nachsehen. Lässt sich in den Einstellungen abschalten.
 - **Bahnübergänge:** Liegt eine Schranke auf dem Weg, plant die App die Losfahrzeit so, dass sie voraussichtlich offen ist, plus eine Minute Reserve.
 - **Andere Ziele:** Oben auf „Nach Hause“ tippen und einen Bahnhof oder eine Adresse wählen. Wer schon zu Hause ist, sieht die Bahnhöfe in der Nähe direkt.
 - **Letzte bis 4 Uhr:** die letzte Verbindung der Nacht, bei der man nicht stundenlang am Bahnhof wartet.

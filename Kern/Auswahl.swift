@@ -19,7 +19,7 @@ enum Auswahl {
     static let daheim = 120.0
     /// Ein Umstieg lohnt sich erst, wenn man dadurch mehr als vier Minuten früher da ist.
     static let umstiegKostet = 240.0
-    /// Rad abstellen und zum Gleis gehen.
+    /// Rad abstellen oder Scooter zusammenklappen und zum Gleis gehen.
     static let abstellen = 180.0
 
     /// Alles, was man noch erreicht, nach Abfahrt sortiert.

@@ -18,6 +18,7 @@ struct VerbindungView: View {
                     if let f = verbindung.ersteFahrt { Puenktlichkeit(fahrt: f) }
                 }
                 Zeitleiste(verbindung: verbindung, ziel: modell.anderes).karte()
+                if verbindung.mitScooter { MitnahmeHinweis() }
                 if let s = verbindung.schranken { SchrankenKarte(plan: s) }
             }
             .padding(.horizontal, 18)
