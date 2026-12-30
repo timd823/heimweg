@@ -7,3 +7,6 @@ Payload/
 *.log
 bilder/
 .DS_Store
+neues.md
+apps.json
+__pycache__/

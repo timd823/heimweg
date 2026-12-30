@@ -60,11 +60,17 @@ struct EinstellungenView: View {
                     Link("Fahrplan: Transitous und seine Quellen", destination: URL(string: "https://transitous.org/sources/")!)
                     Link("Wege und Bahnübergänge: © OpenStreetMap-Mitwirkende", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
                     Link("Regen: Deutscher Wetterdienst über Bright Sky", destination: URL(string: "https://brightsky.dev/")!)
-                    if let code = Netz.quellcode { Link("Quellcode dieser App", destination: code) }
                 } header: {
                     Text("Daten")
                 } footer: {
                     Text("Dein Standort geht nur an diese Dienste, und nur solange du die App benutzt. Deine Adresse bleibt auf dem iPhone, für die Suche wird ihre Position verschickt. Für Bahnübergänge fragt die App nur einen groben Kartenausschnitt ab.")
+                }
+                Section("App") {
+                    LabeledContent("Version", value: Netz.version)
+                    if let code = Netz.quellcode {
+                        Link("Was ist neu", destination: code.appending(path: "releases"))
+                        Link("Quellcode dieser App", destination: code)
+                    }
                 }
             }
             .navigationTitle("Einstellungen")

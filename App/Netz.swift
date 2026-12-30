@@ -4,10 +4,10 @@ import Foundation
 enum Netz {
     enum Fehler: Error { case status(Int) }
 
+    static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+
     static let kennung: String = {
-        let info = Bundle.main.infoDictionary ?? [:]
-        let version = info["CFBundleShortVersionString"] as? String ?? "1.0"
-        let kontakt = info["HeimwegKontakt"] as? String ?? ""
+        let kontakt = Bundle.main.infoDictionary?["HeimwegKontakt"] as? String ?? ""
         return "Heimweg/\(version)" + (kontakt.isEmpty ? "" : " (+\(kontakt))")
     }()
 
