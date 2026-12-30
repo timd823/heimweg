@@ -33,18 +33,32 @@ eilig-dunkel eilig dark
 verbindung verbindung light
 unterwegs-dunkel unterwegs dark
 einstellungen einstellungen light
+rad rad light
+rad-dunkel rad dark
+schranke schranke light
+radunterwegs-dunkel radunterwegs dark
+daheim daheim light
+ziel ziel light
 insel insel light
 ENDE
 # Den Home-Bildschirm zeigen, dann steht der Countdown in der Dynamic Island.
 xcrun simctl launch "$geraet" com.apple.Preferences && sleep 3 && bild insel || true
-# Einmal mit echten Daten vom Alexanderplatz nach Friedrichshain, in Berliner Zeit.
+# Zweimal mit echten Daten: nachts mit Bus und Bahn durch Berlin, mit dem Rad über den Bahnübergang in München-Daglfing.
 xcrun simctl terminate "$geraet" "$app" || true
 xcrun simctl ui "$geraet" appearance light
 # Zuhause als Startwert mitgeben, <...> steht für Rohdaten.
-heim=$(printf '%s' '{"name":"Zuhause","adresse":"Boxhagener Platz, Berlin","ort":{"lat":52.5106,"lon":13.4601}}' | xxd -p | tr -d '\n')
+heim() { printf '{"name":"Zuhause","adresse":"%s","ort":{"lat":%s,"lon":%s}}' "$1" "$2" "$3" | xxd -p | tr -d '\n'; }
 export SIMCTL_CHILD_TZ=Europe/Berlin
 xcrun simctl status_bar "$geraet" override --time "$(TZ=Europe/Berlin date +%H:%M)" || true
-xcrun simctl launch "$geraet" "$app" -zuhause "<$heim>"
+xcrun simctl launch "$geraet" "$app" -modus bahn -zuhause "<$(heim 'Boxhagener Platz, Berlin' 52.5106 13.4601)>"
 sleep 20
 bild echt
+xcrun simctl location "$geraet" set 48.1543,11.6490
+sleep 2
+xcrun simctl launch --terminate-running-process "$geraet" "$app" -modus rad -gross YES -zuhause "<$(heim 'Burgauerstr. 20, München' 48.1402 11.6550)>"
+sleep 25
+bild echt-rad
+# Zeigt, ob die Bahnübergänge von OpenStreetMap ankommen.
+curl -sS -m 40 -A "Heimweg/1.0 (+$HEIMWEG_KONTAKT)" --data-urlencode 'data=[out:json][timeout:15];node["railway"~"^(level_crossing|crossing)$"](48.13,11.64,48.16,11.66);out 500;' \
+  -w '\n%{http_code}\n' https://overpass-api.de/api/interpreter > bilder/uebergaenge.txt 2>&1 || true
 xcrun simctl shutdown "$geraet"

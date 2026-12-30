@@ -1,8 +1,11 @@
 # Heimweg
 
-iOS-App, die dir sagt, wann du losmusst, um nach Hause zu kommen. Mit Fußweg, Verspätung, letzter Verbindung der Nacht und Regenradar.
+iOS-App, die dir sagt, wann du losmusst, um nach Hause zu kommen oder von zu Hause zum Bahnhof. Mit Bus und Bahn, Fahrrad, E-Scooter oder zu Fuß.
 
 - **Losgehen in 8 Min:** Fußweg und ein paar Minuten Reserve sind schon eingerechnet.
+- **Fahrmodi:** Bus und Bahn, Fahrrad (25 km/h), E-Scooter (20 km/h) oder zu Fuß. Das Tempo lässt sich ändern. Mit Rad und Scooter sucht die App auch den Weg zum Bahnhof plus Bahn, das Rad bleibt dann dort stehen.
+- **Bahnübergänge:** Liegt eine Schranke auf dem Weg, plant die App die Losfahrzeit so, dass sie voraussichtlich offen ist, plus eine Minute Reserve.
+- **Andere Ziele:** Oben auf „Nach Hause“ tippen und einen Bahnhof oder eine Adresse wählen. Wer schon zu Hause ist, sieht die Bahnhöfe in der Nähe direkt.
 - **Letzte bis 4 Uhr:** die letzte Verbindung der Nacht, bei der man nicht stundenlang am Bahnhof wartet.
 - **Regen:** ob es in den nächsten zwei Stunden regnet und ob du auf einem der Fußwege nass wirst.
 - **Heimweg starten:** Countdown auf dem Sperrbildschirm und in der Dynamic Island, dazu Mitteilungen zum Losgehen und kurz vor dem Aussteigen.
@@ -16,12 +19,22 @@ iOS-App, die dir sagt, wann du losmusst, um nach Hause zu kommen. Mit Fußweg, V
 
 Die App braucht iOS 17 oder neuer. Das Glas-Design gibt es ab iOS 26, davor sieht sie wie iOS 17 aus. Mit einer kostenlosen Apple-ID läuft die Signatur nach 7 Tagen ab und muss erneuert werden.
 
+## Wie genau die Schranken sind
+
+Wann eine Schranke wirklich schließt, veröffentlicht niemand. Die App schätzt es: Sie nimmt die Züge aus dem Fahrplan samt Echtzeit und rechnet aus, wann sie am Übergang vorbeikommen. Davor rechnet sie mit einer bis zwei Minuten geschlossener Schranke, davor und danach mit weiteren 30 bis 60 Sekunden Luft.
+
+- **Güterzüge, Sonderzüge und Rangierfahrten fehlen**, sie stehen in keinem Fahrplan.
+- Geplant wird bis zum ersten Einsteigen. Schranken auf dem letzten Stück nach der Bahn zählen nicht mit.
+- Ohne Zugzeiten plant die App drei Minuten zum Warten ein.
+- Am Übergang gilt immer das rote Licht, nie die App.
+
 ## Daten
 
 | Was | Woher |
 |---|---|
 | Verbindungen und Echtzeit | [Transitous](https://transitous.org/), Quellen: <https://transitous.org/sources/> |
-| Fußwege | © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende |
+| Züge an Bahnübergängen | Transitous |
+| Wege und Bahnübergänge | © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, Übergänge über die [Overpass API](https://overpass-api.de/) |
 | Regenradar | Deutscher Wetterdienst über [Bright Sky](https://brightsky.dev/), nur für Deutschland und die Grenzgebiete |
 | Karte und Adresssuche | Apple Karten |
 

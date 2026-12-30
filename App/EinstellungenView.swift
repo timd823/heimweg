@@ -27,6 +27,19 @@ struct EinstellungenView: View {
                     Text("So viel früher sagt dir die App, dass du losmusst.")
                 }
                 Section {
+                    Stepper(value: $modell.tempo.rad, in: 10...45) {
+                        Label { Text("Fahrrad: \(modell.tempo.rad) km/h") } icon: { Image(systemName: "bicycle").foregroundStyle(.blue) }
+                    }
+                    Stepper(value: $modell.tempo.scooter, in: 6...25) {
+                        Label { Text("E-Scooter: \(modell.tempo.scooter) km/h") } icon: { Image(systemName: "scooter").foregroundStyle(.blue) }
+                    }
+                } header: {
+                    Text("Tempo")
+                } footer: {
+                    Text("Dein Schnitt für die ganze Strecke, mit Ampeln und Kurven. Kommst du immer später an als angezeigt, stell ihn niedriger.")
+                }
+                .disabled(modell.heimweg != nil)
+                Section {
                     Toggle(isOn: $modell.melden) {
                         Label { Text("Mitteilungen") } icon: { Image(systemName: "bell.badge.fill").foregroundStyle(.red) }
                     }
@@ -35,13 +48,13 @@ struct EinstellungenView: View {
                 }
                 Section {
                     Link("Fahrplan: Transitous und seine Quellen", destination: URL(string: "https://transitous.org/sources/")!)
-                    Link("Fußwege: © OpenStreetMap-Mitwirkende", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
+                    Link("Wege und Bahnübergänge: © OpenStreetMap-Mitwirkende", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
                     Link("Regen: Deutscher Wetterdienst über Bright Sky", destination: URL(string: "https://brightsky.dev/")!)
                     if let code = Netz.quellcode { Link("Quellcode dieser App", destination: code) }
                 } header: {
                     Text("Daten")
                 } footer: {
-                    Text("Dein Standort geht nur an diese Dienste, und nur solange du die App benutzt. Deine Adresse bleibt auf dem iPhone, für die Suche wird ihre Position verschickt.")
+                    Text("Dein Standort geht nur an diese Dienste, und nur solange du die App benutzt. Deine Adresse bleibt auf dem iPhone, für die Suche wird ihre Position verschickt. Für Bahnübergänge fragt die App nur einen groben Kartenausschnitt ab.")
                 }
             }
             .navigationTitle("Einstellungen")

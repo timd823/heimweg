@@ -11,6 +11,8 @@ extension Art {
     var symbol: String {
         switch self {
         case .fuss: return "figure.walk"
+        case .rad: return "bicycle"
+        case .scooter: return "scooter"
         case .sbahn, .zug, .sonst: return "tram.fill"
         case .ubahn: return "tram.fill.tunnel"
         case .tram: return "lightrail.fill"
@@ -24,6 +26,7 @@ extension Art {
     var farbe: Color {
         switch self {
         case .fuss: return .secondary
+        case .rad, .scooter: return .blue
         case .sbahn: return Color(red: 0.0, green: 0.52, blue: 0.29)
         case .ubahn: return Color(red: 0.0, green: 0.32, blue: 0.68)
         case .tram: return Color(red: 0.80, green: 0.04, blue: 0.13)
@@ -48,12 +51,14 @@ extension Linie {
 extension Fahrtstand {
     var symbol: String {
         switch phase {
-        case .losgehen, .zurHaltestelle, .heimgehen: return "figure.walk"
+        case .losgehen, .zurHaltestelle, .heimgehen: return eigen.symbol
         case .fahren: return linie?.art.symbol ?? "tram.fill"
         case .umsteigen: return "arrow.triangle.swap"
-        case .angekommen: return "house.fill"
+        case .angekommen: return zielSymbol
         }
     }
+
+    var zielSymbol: String { ziel == nil ? "house.fill" : "mappin.circle.fill" }
 
     var farbe: Color {
         if geplatzt { return .red }
@@ -63,6 +68,34 @@ extension Fahrtstand {
         case .umsteigen: return .orange
         case .heimgehen, .angekommen: return .green
         }
+    }
+}
+
+extension Modus {
+    var symbol: String { self == .bahn ? "tram.fill" : weg.symbol }
+}
+
+extension Ziel {
+    var symbol: String { bahnhof == true ? "tram.fill" : "mappin" }
+}
+
+/// Das Andreaskreuz, wie es am Bahnübergang steht.
+struct Andreaskreuz: View {
+    var groesse: CGFloat = 18
+
+    var body: some View {
+        ZStack {
+            ForEach([-1.0, 1.0], id: \.self) { seite in
+                Capsule().fill(.white)
+                    .overlay(HStack(spacing: groesse * 0.32) { ForEach(0..<2, id: \.self) { _ in Rectangle().fill(.red).frame(width: groesse * 0.3) } })
+                    .clipShape(.capsule)
+                    .overlay(Capsule().strokeBorder(.black.opacity(0.18), lineWidth: 0.5))
+                    .frame(width: groesse * 1.15, height: groesse * 0.27)
+                    .rotationEffect(.degrees(38 * seite))
+            }
+        }
+        .frame(width: groesse, height: groesse)
+        .accessibilityHidden(true)
     }
 }
 

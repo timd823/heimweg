@@ -95,4 +95,4 @@ jobs:
         run: |
           grep -hE 'error:|warning:' build.log bilder.log 2>/dev/null | sort -u | head -80 > meldungen.txt || true
           tail -n 60 build.log > ende.txt 2>/dev/null || true
-          sh werkzeug/ausgabe.sh meldungen.txt ende.txt pruefung.txt bilder/*.png
+          sh werkzeug/ausgabe.sh meldungen.txt ende.txt pruefung.txt bilder/*

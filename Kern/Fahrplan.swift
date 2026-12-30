@@ -6,35 +6,69 @@ enum Fahrplan {
 
     struct Antwort: Sendable {
         var verbindungen: [Verbindung]
-        var zuFuss: Verbindung?
+        /// Der ganze Weg ohne Bus und Bahn.
+        var direkt: Verbindung?
     }
 
     /// Die nächsten Verbindungen ab jetzt.
-    static func naechste(von: Punkt, nach: Punkt, ab: Date) -> URL {
-        adresse("/api/v6/plan", strecke(von, nach) + [("time", Zeit.schreiben(ab)), ("numItineraries", "6"), ("maxItineraries", "10")])
+    static func naechste(von: Punkt, nach: Punkt, ab: Date, modus: Modus = .bahn, tempo: Tempo = Tempo()) -> URL {
+        var felder = strecke(von, nach) + eigene(modus, tempo) + [("time", Zeit.schreiben(ab)), ("numItineraries", "6"), ("maxItineraries", "10")]
+        // Leer heißt: gar kein Bus und keine Bahn.
+        if modus == .fuss { felder += [("transitModes", ""), ("maxDirectTime", "14400")] }
+        if modus.faehrt { felder += [("directModes", "BIKE"), ("maxDirectTime", "7200")] }
+        return adresse("/api/v6/plan", felder)
     }
 
     /// Die spätesten Verbindungen, die bis zu einer Uhrzeit ankommen.
-    static func spaeteste(von: Punkt, nach: Punkt, bis: Date) -> URL {
-        adresse("/api/v6/plan", strecke(von, nach) + [
+    static func spaeteste(von: Punkt, nach: Punkt, bis: Date, modus: Modus = .bahn, tempo: Tempo = Tempo()) -> URL {
+        adresse("/api/v6/plan", strecke(von, nach) + eigene(modus, tempo) + [
             ("time", Zeit.schreiben(bis)), ("arriveBy", "true"), ("numItineraries", "8"), ("maxItineraries", "12"), ("detailedLegs", "false"),
         ])
     }
 
     /// Dieselbe Verbindung mit frischen Zeiten, viel sparsamer als eine neue Suche.
-    static func auffrischen(_ id: String) -> URL {
-        adresse("/api/v6/refresh-itinerary", [("itineraryId", id), ("language", "de")])
+    static func auffrischen(_ id: String, modus: Modus = .bahn, tempo: Tempo = Tempo()) -> URL {
+        adresse("/api/v6/refresh-itinerary", [("itineraryId", id), ("language", "de"), ("maxPreTransitTime", "1500"), ("maxPostTransitTime", "1500")] + eigene(modus, tempo))
     }
 
-    static func lesen(_ daten: Data) throws -> Antwort {
+    /// Mit Rad oder Scooter zum Bahnhof, danach zu Fuß. Auch für den E-Scooter gibt es nur die Wege für Fahrräder.
+    private static func eigene(_ modus: Modus, _ tempo: Tempo) -> [(String, String)] {
+        guard let v = tempo.proSekunde(modus) else { return [] }
+        return [("preTransitModes", "BIKE"), ("cyclingSpeed", String(format: "%.3f", locale: Locale(identifier: "en_US_POSIX"), v))]
+    }
+
+    static func lesen(_ daten: Data, modus: Modus = .bahn) throws -> Antwort {
         let roh = try JSONDecoder().decode(Roh.Plan.self, from: daten)
-        let fuss = (roh.direct ?? []).compactMap(\.wert).filter { $0.legs.allSatisfy { $0.mode == "WALK" } }
-        return Antwort(verbindungen: roh.itineraries.compactMap(\.wert).compactMap(verbindung),
-                       zuFuss: fuss.compactMap(verbindung).min { $0.dauer < $1.dauer })
+        return Antwort(verbindungen: roh.itineraries.compactMap(\.wert).compactMap { verbindung($0, modus) },
+                       direkt: (roh.direct ?? []).compactMap(\.wert).compactMap { verbindung($0, modus) }.filter { $0.ersteFahrt == nil }.min { $0.dauer < $1.dauer })
     }
 
-    static func eineLesen(_ daten: Data) throws -> Verbindung? {
-        verbindung(try JSONDecoder().decode(Roh.Reise.self, from: daten))
+    static func eineLesen(_ daten: Data, modus: Modus = .bahn) throws -> Verbindung? {
+        verbindung(try JSONDecoder().decode(Roh.Reise.self, from: daten), modus)
+    }
+
+    /// Bahnhöfe in der Umgebung, ohne reine Bushaltestellen.
+    static func bahnhoefe(um p: Punkt) -> URL {
+        let hoch = 0.05, breit = hoch / max(0.2, cos(p.lat * .pi / 180))
+        return adresse("/api/v6/map/stops", [
+            ("min", ort(Punkt(lat: p.lat - hoch, lon: p.lon - breit))), ("max", ort(Punkt(lat: p.lat + hoch, lon: p.lon + breit))), ("grouped", "true"),
+            ("modes", "HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_FAST_RAIL,REGIONAL_RAIL,SUBURBAN,SUBWAY"), ("language", "de"),
+        ])
+    }
+
+    /// Die nächsten zuerst. Manche Bahnhöfe stehen mehrfach in den Daten.
+    static func bahnhoefeLesen(_ daten: Data, um p: Punkt, hoechstens: Int = 6) throws -> [Ziel] {
+        struct Stop: Decodable { let name: String, lat: Double, lon: Double, modes: [String]? }
+        let schiene: Set = ["HIGHSPEED_RAIL", "LONG_DISTANCE", "NIGHT_RAIL", "REGIONAL_FAST_RAIL", "REGIONAL_RAIL", "SUBURBAN", "SUBWAY"]
+        let alle = try JSONDecoder().decode([Stop].self, from: daten).filter { !schiene.isDisjoint(with: $0.modes ?? []) }
+            .map { Ziel(name: haltName($0.name), adresse: "Bahnhof", ort: Punkt(lat: $0.lat, lon: $0.lon), bahnhof: true) }
+            .sorted { $0.ort.meter(bis: p) < $1.ort.meter(bis: p) }
+        var liste: [Ziel] = []
+        for z in alle where !liste.contains(where: { $0.name == z.name || $0.ort.meter(bis: z.ort) < 150 }) {
+            liste.append(z)
+            if liste.count == hoechstens { break }
+        }
+        return liste
     }
 
     // MARK: Übersetzen
@@ -56,19 +90,19 @@ enum Fahrplan {
         return c.url!
     }
 
-    private static func verbindung(_ r: Roh.Reise) -> Verbindung? {
-        let teile = r.legs.compactMap(abschnitt)
+    private static func verbindung(_ r: Roh.Reise, _ modus: Modus) -> Verbindung? {
+        let teile = r.legs.compactMap { abschnitt($0, modus) }
         // Fehlt ein Stück, stimmt die ganze Verbindung nicht.
         guard !teile.isEmpty, teile.count == r.legs.count else { return nil }
         return Verbindung(id: r.id ?? r.startTime, abschnitte: teile, umstiege: r.transfers ?? max(0, teile.filter(\.istFahrt).count - 1))
     }
 
-    private static func abschnitt(_ l: Roh.Stueck) -> Abschnitt? {
+    private static func abschnitt(_ l: Roh.Stueck, _ modus: Modus) -> Abschnitt? {
         guard let start = Zeit.lesen(l.startTime), let ende = Zeit.lesen(l.endTime) else { return nil }
-        let art = art(l.mode)
+        let art = l.mode == "BIKE" && modus.faehrt ? modus.weg : art(l.mode)
         let von = halt(l.from, art, zeit: start, geplant: l.scheduledStartTime), nach = halt(l.to, art, zeit: ende, geplant: l.scheduledEndTime)
         var linie: Linie?
-        if art != .fuss {
+        if !art.eigen {
             linie = Linie(name: name(l, art), art: art, farbe: farbe(l.routeColor), schrift: farbe(l.routeTextColor))
         }
         return Abschnitt(
@@ -104,10 +138,14 @@ enum Fahrplan {
         return ([.bus, .tram, .faehre].contains(art) ? "Steig " : "Gleis ") + kurz
     }
 
+    /// Hinter Regionalzügen steht die Zugnummer: "RE7 (3742)".
+    static func ohneZugnummer(_ n: String) -> String {
+        n.replacingOccurrences(of: #"\s*\(\d+\)$"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+    }
+
     private static func name(_ l: Roh.Stueck, _ art: Art) -> String {
         for n in [l.displayName, l.routeShortName, l.tripShortName, l.routeLongName] {
-            // Hinter Regionalzügen steht die Zugnummer: "RE7 (3742)".
-            if let n = n?.replacingOccurrences(of: #"\s*\(\d+\)$"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces), !n.isEmpty { return n }
+            if let n = n.map(ohneZugnummer), !n.isEmpty { return n }
         }
         switch art {
         case .bus: return "Bus"
@@ -126,6 +164,7 @@ enum Fahrplan {
     private static func art(_ m: String) -> Art {
         switch m {
         case "WALK": return .fuss
+        case "BIKE": return .rad
         case "SUBURBAN": return .sbahn
         case "SUBWAY", "METRO": return .ubahn
         case "TRAM", "CABLE_CAR", "FUNICULAR": return .tram

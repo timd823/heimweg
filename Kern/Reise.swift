@@ -1,7 +1,10 @@
 import Foundation
 
 enum Art: String, Codable, Hashable, Sendable {
-    case fuss, sbahn, ubahn, tram, bus, zug, fernzug, faehre, sonst
+    case fuss, rad, scooter, sbahn, ubahn, tram, bus, zug, fernzug, faehre, sonst
+
+    /// Aus eigener Kraft oder mit eigenem Akku, also ohne Fahrplan.
+    var eigen: Bool { self == .fuss || self == .rad || self == .scooter }
 }
 
 struct Halt: Codable, Hashable, Sendable {
@@ -41,7 +44,7 @@ struct Abschnitt: Codable, Hashable, Sendable {
     var start: Date { von.zeit }
     var ende: Date { nach.zeit }
     var dauer: TimeInterval { ende.timeIntervalSince(start) }
-    var istFahrt: Bool { art != .fuss }
+    var istFahrt: Bool { !art.eigen }
     /// Verspätung der Abfahrt in Minuten.
     var verspaetung: Int { Int((von.zeit.timeIntervalSince(von.geplant) / 60).rounded()) }
 }
@@ -50,6 +53,8 @@ struct Verbindung: Codable, Hashable, Identifiable, Sendable {
     var id: String
     var abschnitte: [Abschnitt]
     var umstiege: Int
+    /// Nur wenn auf dem Weg Bahnübergänge liegen.
+    var schranken: Schrankenplan?
 
     var fahrten: [Abschnitt] { abschnitte.filter(\.istFahrt) }
     var ersteFahrt: Abschnitt? { abschnitte.first(where: \.istFahrt) }
@@ -59,15 +64,35 @@ struct Verbindung: Codable, Hashable, Identifiable, Sendable {
     var entfaellt: Bool { abschnitte.contains { $0.entfaellt || $0.istFahrt && ($0.von.entfaellt || $0.nach.entfaellt) } }
     var echtzeit: Bool { fahrten.contains(where: \.echtzeit) }
 
-    /// Fußweg bis zur ersten Abfahrt.
+    /// Weg bis zur ersten Abfahrt.
     var anlauf: TimeInterval {
         abschnitte.prefix { !$0.istFahrt }.reduce(0) { $0 + $1.dauer }
     }
 
-    /// Wann man spätestens losmuss. Der Puffer ist Reserve, damit man nicht rennt.
+    /// Wann man losgehen soll. Der Puffer ist Reserve, damit man nicht rennt. Offene Schranken sind eingeplant.
     func losgehen(puffer: Int = 0) -> Date {
         guard let f = ersteFahrt else { return start }
-        return f.start.addingTimeInterval(-anlauf - Double(puffer * 60))
+        return f.start.addingTimeInterval(-anlauf - Double(puffer * 60) - (schranken?.frueher ?? 0))
+    }
+
+    /// Danach ist die Bahn weg, ohne jede Reserve gerechnet.
+    var spaetestens: Date { ersteFahrt.map { $0.start.addingTimeInterval(-anlauf) } ?? start }
+
+    /// Derselbe Weg zu einer anderen Zeit. Nur für Wege ohne Fahrplan.
+    func verlegt(auf neu: Date, laenger: TimeInterval = 0) -> Verbindung {
+        var v = self
+        let um = neu.timeIntervalSince(start)
+        for i in v.abschnitte.indices {
+            v.abschnitte[i].von.zeit.addTimeInterval(um)
+            v.abschnitte[i].nach.zeit.addTimeInterval(um)
+            v.abschnitte[i].von.geplant = v.abschnitte[i].von.zeit
+            v.abschnitte[i].nach.geplant = v.abschnitte[i].nach.zeit
+        }
+        if let letzter = v.abschnitte.indices.last {
+            v.abschnitte[letzter].nach.zeit.addTimeInterval(laenger)
+            v.abschnitte[letzter].nach.geplant = v.abschnitte[letzter].nach.zeit
+        }
+        return v
     }
 
     /// Der erste Umstieg, der nach den aktuellen Zeiten nicht mehr klappt.

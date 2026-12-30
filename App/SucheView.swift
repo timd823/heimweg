@@ -21,9 +21,11 @@ final class Adresssuche: NSObject, MKLocalSearchCompleterDelegate {
         if let p { helfer.region = MKCoordinateRegion(center: p.koordinate, latitudinalMeters: 60_000, longitudinalMeters: 60_000) }
     }
 
-    func aufloesen(_ t: MKLocalSearchCompletion) async -> Zuhause? {
-        guard let ort = try? await MKLocalSearch(request: MKLocalSearch.Request(completion: t)).start().mapItems.first?.placemark.coordinate else { return nil }
-        return Zuhause(name: "Zuhause", adresse: t.subtitle.isEmpty ? t.title : "\(t.title), \(t.subtitle)", ort: Punkt(lat: ort.latitude, lon: ort.longitude))
+    func aufloesen(_ t: MKLocalSearchCompletion) async -> Ziel? {
+        guard let fund = try? await MKLocalSearch(request: MKLocalSearch.Request(completion: t)).start().mapItems.first else { return nil }
+        let ort = fund.placemark.coordinate
+        return Ziel(name: t.title, adresse: t.subtitle.isEmpty ? t.title : t.subtitle, ort: Punkt(lat: ort.latitude, lon: ort.longitude),
+                    bahnhof: fund.pointOfInterestCategory == .publicTransport ? true : nil)
     }
 
     nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
@@ -35,7 +37,10 @@ final class Adresssuche: NSObject, MKLocalSearchCompleterDelegate {
     }
 }
 
+/// Sucht das Zuhause oder ein Ziel für unterwegs.
 struct SucheView: View {
+    enum Zweck { case zuhause, ziel }
+    var zweck = Zweck.zuhause
     @Environment(Modell.self) private var modell
     @Environment(\.dismiss) private var schliessen
     @State private var suche = Adresssuche()
@@ -45,15 +50,19 @@ struct SucheView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Button { hier() } label: {
-                        Label {
-                            VStack(alignment: .leading) {
-                                Text("Aktueller Standort").foregroundStyle(Color.primary)
-                                Text("Wenn du gerade zu Hause bist").font(.subheadline).foregroundStyle(Color.secondary)
+                if zweck == .ziel {
+                    if suche.text.isEmpty { vorschlaege }
+                } else {
+                    Section {
+                        Button { hier() } label: {
+                            Label {
+                                VStack(alignment: .leading) {
+                                    Text("Aktueller Standort").foregroundStyle(Color.primary)
+                                    Text("Wenn du gerade zu Hause bist").font(.subheadline).foregroundStyle(Color.secondary)
+                                }
+                            } icon: {
+                                if wartetAufOrt { ProgressView() } else { Image(systemName: "location.fill") }
                             }
-                        } icon: {
-                            if wartetAufOrt { ProgressView() } else { Image(systemName: "location.fill") }
                         }
                     }
                 }
@@ -72,10 +81,11 @@ struct SucheView: View {
                     }
                 }
             }
-            .navigationTitle("Dein Zuhause")
+            .navigationTitle(zweck == .ziel ? "Ziel" : "Dein Zuhause")
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $suche.text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Straße und Hausnummer")
+            .searchable(text: $suche.text, placement: .navigationBarDrawer(displayMode: .always), prompt: zweck == .ziel ? "Bahnhof, Adresse oder Ort" : "Straße und Hausnummer")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { schliessen() } } }
+            .task { if zweck == .ziel { await modell.bahnhoefeHolen() } }
             .alert("Adresse nicht gefunden", isPresented: $fehler) {} message: { Text("Prüfe deine Internetverbindung und versuch es noch einmal.") }
             .onAppear {
                 suche.umgebung(modell.standort.ort)
@@ -87,10 +97,32 @@ struct SucheView: View {
     }
 
     private func nehmen(_ t: MKLocalSearchCompletion) async {
-        guard let z = await suche.aufloesen(t) else { return fehler = true }
+        guard var z = await suche.aufloesen(t) else { return fehler = true }
+        if zweck == .ziel { return waehlen(z) }
+        z.adresse = z.adresse == z.name ? z.name : "\(z.name), \(z.adresse)"
+        (z.name, z.bahnhof) = ("Zuhause", nil)
         modell.wohnen(z)
         schliessen()
     }
+
+    private func waehlen(_ z: Ziel?) {
+        modell.fahren(nach: z)
+        schliessen()
+    }
+
+    @ViewBuilder private var vorschlaege: some View {
+        if let z = modell.zuhause, !modell.daheim {
+            Section { Button { waehlen(nil) } label: { zeile(z, symbol: "house.fill") } }
+        }
+        if !modell.zuletzt.isEmpty {
+            Section("Zuletzt") { ForEach(modell.zuletzt, id: \.self) { z in Button { waehlen(z) } label: { zeile(z, symbol: "clock.arrow.circlepath") } } }
+        }
+        if !modell.bahnhoefe.isEmpty {
+            Section("Bahnhöfe in der Nähe") { ForEach(modell.bahnhoefe, id: \.self) { z in Button { waehlen(z) } label: { zeile(z, symbol: nil) } } }
+        }
+    }
+
+    private func zeile(_ z: Ziel, symbol: String?) -> some View { ZielZeile(ziel: z, symbol: symbol, hier: modell.standort.ort) }
 
     private func hier() {
         guard let p = modell.standort.ort else {
@@ -104,7 +136,7 @@ struct SucheView: View {
             let ort = try? await CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: p.lat, longitude: p.lon)).first
             let strasse = [ort?.thoroughfare, ort?.subThoroughfare].compactMap { $0 }.joined(separator: " ")
             let teile = [strasse, ort?.locality ?? ""].filter { !$0.isEmpty }
-            modell.wohnen(Zuhause(name: "Zuhause", adresse: teile.isEmpty ? "Gespeicherter Standort" : teile.joined(separator: ", "), ort: p))
+            modell.wohnen(Ziel(name: "Zuhause", adresse: teile.isEmpty ? "Gespeicherter Standort" : teile.joined(separator: ", "), ort: p))
             schliessen()
         }
     }

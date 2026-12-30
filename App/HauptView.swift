@@ -6,15 +6,21 @@ struct HauptView: View {
     @Environment(Modell.self) private var modell
     @State private var hoehe: PresentationDetent = Demo.gross ? .large : HauptView.halb
 
+    /// Die Karte folgt dem Standort statt den ganzen Weg zu zeigen.
+    @State private var folgen = false
+    @Namespace private var raum
+
     static let halb = PresentationDetent.fraction(0.56)
     static let klein = PresentationDetent.height(112)
 
     var body: some View {
         GeometryReader { g in
-            KarteView(verbindung: gezeigt)
+            KarteView(verbindung: gezeigt, folgen: $folgen)
+                .safeAreaPadding(.top, modell.heimweg == nil ? 62 : 0)
                 .safeAreaPadding(.bottom, g.size.height * (hoehe == HauptView.klein ? 0.12 : 0.56))
         }
         .ignoresSafeArea(edges: .bottom)
+        .overlay(alignment: .top) { bedienung }
         .sheet(isPresented: .constant(true)) {
             BlattView()
                 .environment(modell)
@@ -26,10 +32,25 @@ struct HauptView: View {
         }
     }
 
+    private var bedienung: some View {
+        VStack(alignment: .trailing, spacing: 10) {
+            if modell.heimweg == nil { Modusleiste().frame(maxWidth: .infinity) }
+            Button { folgen.toggle() } label: {
+                Image(systemName: folgen ? "location.fill" : "location").font(.body.weight(.semibold)).foregroundStyle(.blue)
+                    .frame(width: 48, height: 48).contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .schwebend(id: "ort", in: raum)
+            .accessibilityLabel(folgen ? "Ganzen Weg zeigen" : "Meinen Standort zeigen")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+    }
+
     private var gezeigt: Verbindung? {
         if let h = modell.heimweg { return h.verbindung }
         switch modell.rat(.now) {
-        case .fahrt(let v), .zuFuss(let v): return v
+        case .fahrt(let v), .direkt(let v): return v
         default: return nil
         }
     }
@@ -38,6 +59,7 @@ struct HauptView: View {
 struct KarteView: View {
     @Environment(Modell.self) private var modell
     let verbindung: Verbindung?
+    @Binding var folgen: Bool
     @State private var ausschnitt: MapCameraPosition = .automatic
 
     var body: some View {
@@ -49,6 +71,9 @@ struct KarteView: View {
                     if a.istFahrt {
                         MapPolyline(coordinates: linie).stroke(.white, style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
                         MapPolyline(coordinates: linie).stroke(a.linie?.flaeche ?? .blue, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+                    } else if a.art != .fuss {
+                        MapPolyline(coordinates: linie).stroke(.white, style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+                        MapPolyline(coordinates: linie).stroke(.blue, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
                     } else {
                         MapPolyline(coordinates: linie).stroke(.blue, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round, dash: [0.5, 9]))
                     }
@@ -58,13 +83,23 @@ struct KarteView: View {
                     Annotation(f.nach.name, coordinate: f.nach.ort.koordinate) { Haltepunkt(farbe: f.linie?.flaeche ?? .blue) }
                 }
             }
-            if let z = modell.zuhause {
-                Marker(z.name, systemImage: "house.fill", coordinate: z.ort.koordinate).tint(.green)
+            ForEach(Array((verbindung?.schranken?.stellen ?? []).enumerated()), id: \.offset) { _, s in
+                Annotation("Bahnübergang", coordinate: s.ort.koordinate) { Andreaskreuz(groesse: 22).shadow(radius: 2) }
+            }
+            if let z = modell.ziel {
+                Marker(z.name, systemImage: modell.nachHause ? "house.fill" : z.symbol, coordinate: z.ort.koordinate).tint(modell.nachHause ? .green : .blue)
             }
         }
         .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .including([.publicTransport])))
         .mapControls { MapCompass() }
-        .onChange(of: verbindung?.id) { withAnimation(.smooth) { ausschnitt = .automatic } }
+        .onChange(of: verbindung?.id) { zeigen() }
+        .onChange(of: modell.ziel) { zeigen() }
+        .onChange(of: folgen) { _, an in withAnimation(.smooth) { ausschnitt = an ? .userLocation(fallback: .automatic) : .automatic } }
+    }
+
+    private func zeigen() {
+        folgen = false
+        withAnimation(.smooth) { ausschnitt = .automatic }
     }
 
     private func punkte(_ a: Abschnitt) -> [CLLocationCoordinate2D] {

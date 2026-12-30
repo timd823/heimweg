@@ -17,7 +17,8 @@ struct VerbindungView: View {
                     Spacer(minLength: 0)
                     if let f = verbindung.ersteFahrt { Puenktlichkeit(fahrt: f) }
                 }
-                Zeitleiste(verbindung: verbindung).karte()
+                Zeitleiste(verbindung: verbindung, ziel: modell.anderes).karte()
+                if let s = verbindung.schranken { SchrankenKarte(plan: s) }
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 90)
@@ -27,7 +28,7 @@ struct VerbindungView: View {
         .durchsichtig()
         .safeAreaInset(edge: .bottom) {
             if modell.heimweg == nil {
-                BreiterKnopf(titel: "Heimweg starten", symbol: "location.fill") {
+                BreiterKnopf(titel: modell.nachHause ? "Heimweg starten" : "Route starten", symbol: "location.fill") {
                     modell.losgehen(verbindung)
                     gestartet()
                 }
@@ -39,6 +40,7 @@ struct VerbindungView: View {
     }
 
     private var uebersicht: String {
+        if verbindung.ersteFahrt == nil { return Zeit.dauer(verbindung.dauer) + " · ohne Bus und Bahn" }
         let n = verbindung.umstiege
         return Zeit.dauer(verbindung.dauer) + " · " + (n == 0 ? "ohne Umstieg" : n == 1 ? "1 Umstieg" : "\(n) Umstiege")
     }
@@ -46,6 +48,7 @@ struct VerbindungView: View {
 
 struct Zeitleiste: View {
     let verbindung: Verbindung
+    var ziel: Ziel?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -58,8 +61,8 @@ struct Zeitleiste: View {
             }
             HStack(spacing: 12) {
                 Text(Zeit.uhr(verbindung.ende)).font(.subheadline.weight(.semibold)).monospacedDigit().frame(width: 46, alignment: .leading)
-                Image(systemName: "house.fill").foregroundStyle(.green).frame(width: 18)
-                Text("Zu Hause").font(.headline)
+                Image(systemName: ziel?.symbol ?? "house.fill").foregroundStyle(ziel == nil ? .green : .blue).frame(width: 18)
+                Text(ziel?.name ?? "Zu Hause").font(.headline)
             }
             .padding(.top, 4)
         }
@@ -73,14 +76,13 @@ private struct FussStueck: View {
         HStack(spacing: 12) {
             Text(Zeit.uhr(weg.start)).font(.subheadline).foregroundStyle(.secondary).monospacedDigit().frame(width: 46, alignment: .leading)
             VStack(spacing: 5) { ForEach(0..<4, id: \.self) { _ in Circle().fill(.tertiary).frame(width: 4, height: 4) } }.frame(width: 18)
-            Label(text, systemImage: "figure.walk").font(.subheadline).foregroundStyle(.secondary)
+            Label(text, systemImage: weg.art.symbol).font(.subheadline).foregroundStyle(.secondary)
         }
         .padding(.vertical, 8)
     }
 
     private var text: String {
-        let m = weg.meter.map { $0 >= 950 ? String(format: " · %.1f km", locale: Locale(identifier: "de"), $0 / 1000) : " · \(Int(($0 / 10).rounded()) * 10) m" } ?? ""
-        return Zeit.dauer(weg.dauer) + m
+        Zeit.dauer(weg.dauer) + (weg.meter.map { " · " + Strecke.laenge($0) } ?? "")
     }
 }
 

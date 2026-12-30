@@ -50,10 +50,10 @@ struct SperrbildView: View {
                     Label(stand.hinweis, systemImage: stand.symbol)
                 }
                 Spacer(minLength: 0)
-                Label(Zeit.uhr(stand.ankunft), systemImage: veraltet ? "clock.badge.questionmark" : "house.fill")
+                Label(Zeit.uhr(stand.ankunft), systemImage: veraltet ? "clock.badge.questionmark" : stand.zielSymbol)
                     .foregroundStyle(.secondary)
                     .layoutPriority(1)
-                    .accessibilityLabel("Zu Hause um \(Zeit.uhr(stand.ankunft))")
+                    .accessibilityLabel("Ankunft um \(Zeit.uhr(stand.ankunft))")
             }
             .font(.subheadline.weight(.medium))
             .lineLimit(1)

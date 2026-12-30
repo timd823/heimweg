@@ -48,7 +48,7 @@ struct HeimwegAktivitaet: Widget {
                             Label(s.hinweis, systemImage: s.symbol)
                         }
                         Spacer(minLength: 0)
-                        Label(Zeit.uhr(s.ankunft), systemImage: "house.fill").foregroundStyle(.secondary).layoutPriority(1)
+                        Label(Zeit.uhr(s.ankunft), systemImage: s.zielSymbol).foregroundStyle(.secondary).layoutPriority(1)
                     }
                     .font(.subheadline.weight(.medium))
                     .lineLimit(1)

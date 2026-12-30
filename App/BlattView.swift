@@ -3,6 +3,7 @@ import SwiftUI
 struct BlattView: View {
     @Environment(Modell.self) private var modell
     @State private var einstellungen = Demo.szene == "einstellungen"
+    @State private var zielwahl = Demo.szene == "ziel"
     @State private var pfad: [Verbindung] = Demo.pfad
 
     var body: some View {
@@ -15,7 +16,7 @@ struct BlattView: View {
                     } else {
                         // Die Minuten sollen von selbst weiterlaufen.
                         TimelineView(.periodic(from: .now, by: 5)) { zeit in
-                            RatView(jetzt: zeit.date)
+                            RatView(jetzt: zeit.date) { zielwahl = true }
                         }
                     }
                 }
@@ -29,21 +30,36 @@ struct BlattView: View {
             .durchsichtig()
         }
         .sheet(isPresented: $einstellungen) { EinstellungenView().environment(modell) }
+        .sheet(isPresented: $zielwahl) { SucheView(zweck: .ziel).environment(modell) }
+    }
+
+    private var titel: String {
+        if let z = modell.anderes { return "Nach \(z.name)" }
+        if modell.heimweg != nil { return "Unterwegs" }
+        return modell.daheim ? "Zu Hause" : "Nach Hause"
     }
 
     private var kopf: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(modell.heimweg == nil ? "Nach Hause" : "Unterwegs").font(.title2.bold())
-                Text(modell.zuhause?.adresse ?? "").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+            Button { zielwahl = true } label: {
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 6) {
+                        Text(titel).font(.title2.bold()).lineLimit(1)
+                        if modell.heimweg == nil { Image(systemName: "chevron.down.circle.fill").font(.body).foregroundStyle(.tertiary) }
+                    }
+                    Text(modell.ziel?.adresse ?? "").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                }
+                .contentShape(.rect)
             }
+            .buttonStyle(.plain)
+            .disabled(modell.heimweg != nil)
+            .accessibilityHint("Ziel ändern")
             Spacer(minLength: 0)
             if modell.laedt { ProgressView().transition(.opacity) }
             Button { einstellungen = true } label: {
-                Image(systemName: "gearshape.fill").font(.body.weight(.medium)).frame(width: 28, height: 28)
+                Image(systemName: "gearshape.fill").rund()
             }
-            .nebenknopf()
-            .buttonBorderShape(.circle)
+            .buttonStyle(.plain)
             .accessibilityLabel("Einstellungen")
         }
         .padding(.top, 22)
@@ -55,6 +71,7 @@ private struct RatView: View {
     @Environment(Modell.self) private var modell
     @Environment(\.openURL) private var oeffnen
     let jetzt: Date
+    let zielwahl: () -> Void
 
     var body: some View {
         VStack(spacing: 14) { inhalt }
@@ -65,20 +82,27 @@ private struct RatView: View {
             ortFehlt
         } else if let rat = modell.rat(jetzt) {
             switch rat {
-            case .zuHause:
-                ContentUnavailableView("Du bist zu Hause", systemImage: "house.fill", description: Text("Sobald du unterwegs bist, steht hier dein Weg zurück."))
-            case .zuFuss(let v):
-                ZuFussKarte(verbindung: v, jetzt: jetzt)
-                BreiterKnopf(titel: "Heimweg starten", symbol: "figure.walk") { modell.losgehen(v) }.hauptknopf()
+            case .da:
+                if modell.nachHause {
+                    DaheimView(suchen: zielwahl)
+                } else {
+                    ContentUnavailableView("Du bist da", systemImage: "checkmark.circle.fill", description: Text(modell.ziel?.name ?? ""))
+                    if !modell.daheim { BreiterKnopf(titel: "Nach Hause", symbol: "house.fill") { modell.fahren(nach: nil) }.hauptknopf() }
+                }
+            case .direkt(let v):
+                NavigationLink(value: v) { DirektKarte(verbindung: v, modus: modell.modus, jetzt: jetzt) }.buttonStyle(.plain)
+                starten(v)
+                schranken(v)
                 kacheln
                 weitere(ohne: v)
             case .fahrt(let v):
                 NavigationLink(value: v) { FahrtKarte(verbindung: v, puffer: modell.puffer, jetzt: jetzt) }.buttonStyle(.plain)
-                BreiterKnopf(titel: "Heimweg starten", symbol: "location.fill") { modell.losgehen(v) }.hauptknopf()
+                starten(v)
+                schranken(v)
                 kacheln
                 weitere(ohne: v)
             case .nichts:
-                ContentUnavailableView("Gerade fährt nichts", systemImage: "moon.zzz.fill", description: Text("Für die nächste Zeit gibt es keine Verbindung nach Hause."))
+                ContentUnavailableView("Gerade fährt nichts", systemImage: "moon.zzz.fill", description: Text(modell.modus == .fuss ? "Zu Fuß ist es zu weit." : "Für die nächste Zeit gibt es keine Verbindung."))
                 kacheln
             }
             if modell.ohneNetz {
@@ -103,7 +127,7 @@ private struct RatView: View {
             ContentUnavailableView {
                 Label("Standort ist aus", systemImage: "location.slash.fill")
             } description: {
-                Text("Ohne Standort weiß die App nicht, wo dein Heimweg anfängt.")
+                Text("Ohne Standort weiß die App nicht, wo dein Weg anfängt.")
             } actions: {
                 Button("Einstellungen öffnen") { oeffnen(URL(string: UIApplication.openSettingsURLString)!) }.nebenknopf()
             }
@@ -120,9 +144,22 @@ private struct RatView: View {
         }
     }
 
+    private func starten(_ v: Verbindung) -> some View {
+        BreiterKnopf(titel: modell.nachHause ? "Heimweg starten" : "Route starten", symbol: "location.fill") { modell.losgehen(v) }.hauptknopf()
+    }
+
+    @ViewBuilder private func schranken(_ v: Verbindung) -> some View {
+        if let s = v.schranken {
+            SchrankenKarte(plan: s)
+        } else if modell.schrankenUnklar {
+            Label("Ob Bahnübergänge auf dem Weg liegen, ließ sich gerade nicht prüfen.", systemImage: "questionmark.circle")
+                .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     private var kacheln: some View {
         HStack(alignment: .top, spacing: 12) {
-            LetzteKachel(jetzt: jetzt)
+            if modell.modus != .fuss { LetzteKachel(jetzt: jetzt) }
             if let regen = modell.regenHier, let aussicht = regen.aussicht(jetzt) {
                 RegenKachel(aussicht: aussicht, schirm: schirm)
             }
@@ -132,13 +169,16 @@ private struct RatView: View {
 
     private var schirm: Bool {
         switch modell.rat(jetzt) {
-        case .fahrt(let v), .zuFuss(let v): return Regen.schirm(v, hier: modell.regenHier, daheim: modell.regenDaheim)
+        case .fahrt(let v), .direkt(let v): return Regen.schirm(v, hier: modell.regenHier, daheim: modell.regenDaheim)
         default: return false
         }
     }
 
     @ViewBuilder private func weitere(ohne gezeigt: Verbindung) -> some View {
-        let liste = Auswahl.erreichbar(modell.antwort?.verbindungen ?? [], jetzt: jetzt).filter { $0.id != gezeigt.id }.prefix(6)
+        // Den ganzen Weg selbst zu fahren steht bei Rad und Scooter immer mit zur Wahl.
+        let selbst = modell.modus.faehrt ? [modell.direkt(jetzt)].compactMap { $0 } : []
+        let bahnen = modell.modus == .fuss ? [] : Auswahl.erreichbar(modell.antwort?.verbindungen ?? [], jetzt: jetzt)
+        let liste = (selbst + bahnen).filter { $0.id != gezeigt.id }.prefix(6)
         if !liste.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Weitere Verbindungen").font(.headline).padding(.leading, 4).padding(.top, 6)
@@ -168,7 +208,7 @@ private struct FahrtKarte: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: -2) {
-                    Text(eile == .jetzt ? "Es wird Zeit" : "Losgehen in").font(.headline).foregroundStyle(.secondary)
+                    Text(eile == .jetzt ? "Es wird Zeit" : verbindung.abschnitte.first.map { $0.art == .rad || $0.art == .scooter } ?? false ? "Losfahren in" : "Losgehen in").font(.headline).foregroundStyle(.secondary)
                     Text(eile == .jetzt ? "Jetzt los" : Zeit.dauer(Double(minuten * 60)))
                         .font(.system(size: 54, weight: .bold, design: .rounded))
                         .foregroundStyle(eile == .ruhig ? Color.primary : eile == .bald ? .orange : .red)
@@ -186,7 +226,7 @@ private struct FahrtKarte: View {
                     Angabe(titel: "Abfahrt", wert: Zeit.uhr(f.start), unten: f.von.name + (f.von.gleis.map { " · \($0)" } ?? ""))
                 }
                 Spacer(minLength: 12)
-                Angabe(titel: "Zu Hause", wert: Zeit.uhr(verbindung.ende), unten: Zeit.dauer(verbindung.ende.timeIntervalSince(los)) + " unterwegs", rechts: true)
+                Angabe(titel: "Ankunft", wert: Zeit.uhr(verbindung.ende), unten: Zeit.dauer(verbindung.ende.timeIntervalSince(los)) + " unterwegs", rechts: true)
             }
         }
         .karte()
@@ -195,19 +235,40 @@ private struct FahrtKarte: View {
     }
 }
 
-private struct ZuFussKarte: View {
+/// Der ganze Weg zu Fuß, mit dem Rad oder dem Scooter.
+private struct DirektKarte: View {
     let verbindung: Verbindung
+    let modus: Modus
     let jetzt: Date
 
     var body: some View {
+        // Nur wenn eine Schranke zu ist, lohnt es sich zu warten.
+        let minuten = Int((verbindung.start.timeIntervalSince(jetzt) / 60).rounded(.up)), warten = verbindung.start.timeIntervalSince(jetzt) > 20
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: -2) {
-                Text("Am schnellsten zu Fuß").font(.headline).foregroundStyle(.secondary)
-                Text(Zeit.dauer(verbindung.dauer)).font(.system(size: 54, weight: .bold, design: .rounded))
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: -2) {
+                    Text(warten ? (modus.faehrt ? "Losfahren in" : "Losgehen in") : modus == .bahn ? "Am schnellsten zu Fuß" : modus.faehrt ? "Mit dem \(modus.name)" : modus.name)
+                        .font(.headline).foregroundStyle(.secondary)
+                    Text(Zeit.dauer(warten ? Double(minuten * 60) : verbindung.dauer))
+                        .font(.system(size: 54, weight: .bold, design: .rounded))
+                        .foregroundStyle(warten ? Color.orange : .primary)
+                        .contentTransition(.numericText(countsDown: true))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: modus.weg.symbol).font(.title2.weight(.semibold)).foregroundStyle(.blue)
+                    .frame(width: 48, height: 48).background(.blue.opacity(0.14), in: .circle)
             }
-            Label("Zu Hause um \(Zeit.uhr(jetzt.addingTimeInterval(verbindung.dauer)))", systemImage: "house.fill").foregroundStyle(.secondary)
+            HStack(alignment: .top) {
+                Angabe(titel: warten ? "Los um" : "Los", wert: warten ? Zeit.uhr(verbindung.start) : "Jetzt", unten: verbindung.abschnitte.compactMap(\.meter).first.map { Strecke.laenge($0) } ?? "")
+                Spacer(minLength: 12)
+                Angabe(titel: "Ankunft", wert: Zeit.uhr(verbindung.ende), unten: Zeit.dauer(verbindung.dauer) + " unterwegs", rechts: true)
+            }
         }
         .karte()
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -263,7 +324,7 @@ struct Wegleiste: View {
                     LinienSchild(linie: linie)
                 } else {
                     HStack(spacing: 2) {
-                        Image(systemName: "figure.walk")
+                        Image(systemName: a.art.symbol)
                         if minuten { Text("\(max(1, Int((a.dauer / 60).rounded())))").monospacedDigit() }
                     }
                     .font(.subheadline.weight(.semibold))
@@ -299,6 +360,113 @@ private struct Zeile: View {
     }
 }
 
+// MARK: Schranken
+
+/// Bahnübergänge auf dem Weg. Es bleibt eine Schätzung, und das steht auch da.
+struct SchrankenKarte: View {
+    let plan: Schrankenplan
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(plan.stellen.prefix(4).enumerated()), id: \.offset) { _, s in
+                HStack(spacing: 12) {
+                    Andreaskreuz(groesse: 26)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Bahnübergang um \(Zeit.uhr(s.ankunft))").font(.subheadline.weight(.semibold))
+                        Text(zeile(s)).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    Text(!plan.geschaetzt ? "Unklar" : s.offen ? "Offen" : "Zu")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(farbe(s))
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(farbe(s).opacity(0.15), in: .capsule)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if plan.stellen.count > 4 { Text("und \(plan.stellen.count - 4) weitere").font(.caption).foregroundStyle(.secondary) }
+            Text(fuss).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .karte()
+    }
+
+    private func farbe(_ s: Schrankenplan.Stelle) -> Color { !plan.geschaetzt ? .secondary : s.offen ? .green : .red }
+
+    private func zeile(_ s: Schrankenplan.Stelle) -> String {
+        if !plan.geschaetzt { return "Keine Zugzeiten bekannt" }
+        guard let von = s.zuVon, let bis = s.zuBis else { return "Kein Zug im Fahrplan" }
+        return s.offen ? "Wieder zu ab etwa \(Zeit.uhr(von))" + (s.zug.map { " (\($0))" } ?? "") : "Zu bis etwa \(Zeit.uhr(bis))" + (s.zug.map { " (\($0))" } ?? "")
+    }
+
+    private var fuss: String {
+        let anfang = !plan.geschaetzt ? "3 Min fürs Warten sind eingeplant." : plan.warten > 0 ? "\(Zeit.dauer(max(60, plan.warten))) Warten und 1 Min Reserve sind eingeplant."
+            : plan.frueher > Schranken.reserve + 20 ? "Du gehst \(Zeit.dauer(plan.frueher)) früher los, damit sie offen ist." : "1 Min Reserve ist eingeplant."
+        return anfang + " Geschätzt aus dem Fahrplan, Güterzüge fehlen. Rotes Licht gilt immer."
+    }
+}
+
+// MARK: Zu Hause
+
+/// Wer schon zu Hause ist, will vielleicht los.
+private struct DaheimView: View {
+    @Environment(Modell.self) private var modell
+    let suchen: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Button(action: suchen) {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass").font(.body.weight(.semibold))
+                    Text("Wohin willst du?")
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 50)
+                .background(Color(.tertiarySystemFill), in: .capsule)
+                .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            if !modell.zuletzt.isEmpty { gruppe("Zuletzt", Array(modell.zuletzt.prefix(3)), symbol: "clock.arrow.circlepath") }
+            if !modell.bahnhoefe.isEmpty { gruppe("Bahnhöfe in der Nähe", modell.bahnhoefe, symbol: nil) }
+        }
+    }
+
+    private func gruppe(_ titel: String, _ ziele: [Ziel], symbol: String?) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(titel).font(.headline).padding(.leading, 4)
+            VStack(spacing: 0) {
+                ForEach(ziele, id: \.self) { z in
+                    Button { modell.fahren(nach: z) } label: { ZielZeile(ziel: z, symbol: symbol, hier: modell.standort.ort).padding(.horizontal, 16).padding(.vertical, 12) }.buttonStyle(.plain)
+                    if z != ziele.last { Divider().padding(.leading, 60) }
+                }
+            }
+            .kartengrund()
+        }
+    }
+}
+
+struct ZielZeile: View {
+    let ziel: Ziel
+    var symbol: String?
+    let hier: Punkt?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol ?? ziel.symbol).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                .frame(width: 32, height: 32).background(symbol == nil ? Color.blue : Color.gray, in: .circle)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(ziel.name).font(.body.weight(.medium)).foregroundStyle(Color.primary).lineLimit(1)
+                if ziel.bahnhof != true { Text(ziel.adresse).font(.subheadline).foregroundStyle(Color.secondary).lineLimit(1) }
+            }
+            Spacer(minLength: 0)
+            if let hier { Text(Strecke.laenge(hier.meter(bis: ziel.ort))).font(.subheadline).foregroundStyle(Color.secondary) }
+        }
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 // MARK: Kacheln
 
 private struct Kachel<Unten: View>: View {
@@ -325,16 +493,16 @@ private struct LetzteKachel: View {
     let jetzt: Date
 
     var body: some View {
-        if let v = modell.letzte, let f = v.ersteFahrt, v.losgehen() >= jetzt {
+        if let v = modell.letzte, let f = v.ersteFahrt, v.spaetestens >= jetzt {
             let los = v.losgehen(puffer: modell.puffer)
             NavigationLink(value: v) {
                 Kachel(titel: "Letzte bis 4 Uhr", symbol: "moon.stars.fill", wert: Zeit.uhr(f.start), farbe: los.timeIntervalSince(jetzt) < 1800 ? .orange : .primary) {
-                    Text("\(f.linie?.name ?? "Bahn") ab \(f.von.name), losgehen um \(Zeit.uhr(los))")
+                    Text("\(f.linie?.name ?? "Bahn") ab \(f.von.name), \(modell.modus.faehrt ? "losfahren" : "losgehen") um \(Zeit.uhr(los))")
                 }
             }
             .buttonStyle(.plain)
         } else if modell.letzteBekannt {
-            Kachel(titel: "Letzte bis 4 Uhr", symbol: "moon.stars.fill", wert: "Keine mehr", farbe: .red) { Text("Heute Nacht kommst du nicht mehr mit Bus oder Bahn heim.") }
+            Kachel(titel: "Letzte bis 4 Uhr", symbol: "moon.stars.fill", wert: "Keine mehr", farbe: .red) { Text("Heute Nacht fährt kein Bus und keine Bahn mehr dorthin.") }
         } else {
             Kachel(titel: "Letzte bis 4 Uhr", symbol: "moon.stars.fill", wert: "–:–") { Text("Wird gesucht") }
         }

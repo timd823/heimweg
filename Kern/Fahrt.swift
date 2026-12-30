@@ -19,18 +19,22 @@ struct Fahrtstand: Codable, Hashable, Sendable {
     var danach: Linie?
     var verspaetung = 0
     var echtzeit = false
-    /// Ankunft zu Hause
+    /// Ankunft am Ziel
     var ankunft: Date
     var geplatzt = false
+    /// Womit man den Weg ohne Bus und Bahn zurücklegt.
+    var eigen: Art = .fuss
+    /// Leer heißt nach Hause.
+    var ziel: String?
 
     var titel: String {
         switch phase {
-        case .losgehen: return "Losgehen in"
+        case .losgehen: return eigen == .fuss ? "Losgehen in" : "Losfahren in"
         case .zurHaltestelle: return "Abfahrt in"
         case .fahren: return "Aussteigen in"
         case .umsteigen: return "Weiter in"
-        case .heimgehen: return "Zu Hause in"
-        case .angekommen: return "Willkommen zu Hause"
+        case .heimgehen: return ziel == nil ? "Zu Hause in" : "Am Ziel in"
+        case .angekommen: return ziel == nil ? "Willkommen zu Hause" : "Du bist da"
         }
     }
 
@@ -38,10 +42,15 @@ struct Fahrtstand: Codable, Hashable, Sendable {
     var hinweis: String {
         let bahnsteig = gleis.map { ", \($0)" } ?? ""
         switch phase {
-        case .losgehen, .zurHaltestelle: return (ort ?? "Haltestelle") + bahnsteig
+        case .losgehen, .zurHaltestelle: return (ort ?? ziel ?? "Nach Hause") + bahnsteig
         case .fahren: return "Ausstieg \(ort ?? "am Ziel")"
         case .umsteigen: return "Umsteigen: \(ort ?? "Haltestelle")\(bahnsteig)"
-        case .heimgehen: return "Den Rest zu Fuß"
+        case .heimgehen:
+            switch eigen {
+            case .rad: return "Mit dem Fahrrad"
+            case .scooter: return "Mit dem E-Scooter"
+            default: return "Zu Fuß"
+            }
         case .angekommen: return "Gut angekommen"
         }
     }
@@ -55,11 +64,18 @@ struct Meldung: Hashable, Sendable {
 }
 
 enum Fahrt {
-    static func stand(_ v: Verbindung, puffer: Int, begonnen: Date, jetzt: Date) -> Fahrtstand {
+    static func stand(_ v: Verbindung, puffer: Int, begonnen: Date, ziel: String? = nil, jetzt: Date) -> Fahrtstand {
         let fahrten = v.fahrten
         var s = Fahrtstand(phase: .angekommen, von: v.start, bis: v.ende, ankunft: v.ende)
         s.geplatzt = v.geplatzterUmstieg != nil
+        s.ziel = ziel
         if jetzt >= v.ende { return s }
+        s.eigen = v.abschnitte.first { !$0.istFahrt }?.art ?? .fuss
+        if fahrten.isEmpty, jetzt < v.start {
+            s.phase = .losgehen
+            (s.von, s.bis) = (min(begonnen, jetzt), v.start)
+            return s
+        }
 
         func einsteigen(_ f: Abschnitt, _ danach: Abschnitt?) {
             s.linie = f.linie
@@ -98,6 +114,7 @@ enum Fahrt {
             }
         }
         s.phase = .heimgehen
+        s.eigen = v.abschnitte.last { !$0.istFahrt }?.art ?? .fuss
         s.von = min(fahrten.last?.ende ?? v.start, v.ende)
         return s
     }
@@ -108,12 +125,17 @@ enum Fahrt {
     }
 
     /// Mitteilungen, die auch kommen, wenn iOS die App beendet hat.
-    static func meldungen(_ v: Verbindung, puffer: Int, jetzt: Date, zone: TimeZone = .current) -> [Meldung] {
+    static func meldungen(_ v: Verbindung, puffer: Int, ziel: String? = nil, jetzt: Date, zone: TimeZone = .current) -> [Meldung] {
         var alle: [Meldung] = []
         let fahrten = v.fahrten
+        let los = v.abschnitte.first { !$0.istFahrt }?.art ?? .fuss == .fuss ? "Jetzt losgehen" : "Jetzt losfahren"
+        // Nur eine Schätzung, deshalb nie versprechen und nie drängeln.
+        let schranke = v.schranken.map { $0.geschaetzt && $0.warten == 0 ? " Die Schranke ist dann voraussichtlich offen." : " Plane Zeit für die Schranke ein." } ?? ""
         if let f = fahrten.first, v.anlauf > 0 {
-            alle.append(Meldung(id: "losgehen", zeit: v.losgehen(puffer: puffer), titel: "Jetzt losgehen",
-                                text: "\(f.linie?.name ?? "Abfahrt") um \(Zeit.uhr(f.start, zone)) ab \(f.von.name)" + (f.von.gleis.map { ", \($0)" } ?? "")))
+            alle.append(Meldung(id: "losgehen", zeit: v.losgehen(puffer: puffer), titel: los,
+                                text: "\(f.linie?.name ?? "Abfahrt") um \(Zeit.uhr(f.start, zone)) ab \(f.von.name)" + (f.von.gleis.map { ", \($0)" } ?? "") + schranke))
+        } else if fahrten.isEmpty {
+            alle.append(Meldung(id: "losgehen", zeit: v.start, titel: los, text: "Ankunft um \(Zeit.uhr(v.ende, zone))." + schranke))
         }
         for (i, f) in fahrten.enumerated() {
             // Zwei Minuten vorher, auf kurzen Fahrten eine.
@@ -122,7 +144,7 @@ enum Fahrt {
             let danach = i + 1 < fahrten.count ? fahrten[i + 1] : nil
             let weiter = danach.map { "Dann weiter mit \($0.linie?.name ?? "Anschluss") um \(Zeit.uhr($0.start, zone))" + ($0.von.gleis.map { ", \($0)" } ?? "") + "." }
             alle.append(Meldung(id: "aussteigen-\(i)", zeit: f.ende.addingTimeInterval(-vorher), titel: "Gleich aussteigen: \(f.nach.name)",
-                                text: weiter ?? "Du bist um \(Zeit.uhr(v.ende, zone)) zu Hause."))
+                                text: weiter ?? (ziel == nil ? "Du bist um \(Zeit.uhr(v.ende, zone)) zu Hause." : "Du bist um \(Zeit.uhr(v.ende, zone)) am Ziel.")))
         }
         return alle.filter { $0.zeit > jetzt }
     }

@@ -12,9 +12,10 @@ struct UnterwegsView: View {
                     if stand.geplatzt || h.verbindung.entfaellt {
                         BreiterKnopf(titel: "Neue Verbindung suchen", symbol: "arrow.triangle.2.circlepath") { neu() }.hauptknopf()
                     }
-                    Zeitleiste(verbindung: h.verbindung).karte()
-                    BreiterKnopf(titel: "Heimweg beenden", symbol: "xmark") { modell.beenden() }.nebenknopf().tint(.red)
-                    Text("Du kannst das iPhone sperren. Der Countdown steht auf dem Sperrbildschirm, und zum Aussteigen bekommst du eine Mitteilung.")
+                    if let s = h.verbindung.schranken { SchrankenKarte(plan: s) }
+                    Zeitleiste(verbindung: h.verbindung, ziel: h.ziel).karte()
+                    BreiterKnopf(titel: h.ziel == nil ? "Heimweg beenden" : "Route beenden", symbol: "xmark") { modell.beenden() }.nebenknopf().tint(.red)
+                    Text("Du kannst das iPhone sperren. Der Countdown steht auf dem Sperrbildschirm, \(h.verbindung.ersteFahrt == nil ? "und die App merkt, wenn du da bist." : "und zum Aussteigen bekommst du eine Mitteilung.")")
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
             }

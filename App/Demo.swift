@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 enum Demo {
     nonisolated static let szene: String? = UserDefaults.standard.string(forKey: "demo")
-    static var gross: Bool { ["gross", "verbindung", "unterwegs"].contains(szene) }
+    static var gross: Bool { ["gross", "verbindung", "unterwegs", "daheim", "schranke", "radunterwegs"].contains(szene) || UserDefaults.standard.bool(forKey: "gross") }
     static var pfad: [Verbindung] { szene == "verbindung" ? [verbindung(ab: 9)] : [] }
 
     static func einrichten(_ m: Modell) {
@@ -12,15 +12,39 @@ enum Demo {
         guard szene != "willkommen" else { return }
         m.standort.vorgeben(hier)
         guard szene != "suche" else { return }
+        if ["rad", "schranke", "radunterwegs"].contains(szene) { return radeln(m) }
+        let daheim = szene == "daheim" || szene == "ziel"
+        if daheim { m.standort.vorgeben(ziel) }
         let regen = Regen(werte: (0..<24).map { Regen.Wert(zeit: .now.addingTimeInterval(Double($0) * 300), menge: (3...9).contains($0) ? 1.8 : 0) })
         let eilig = szene == "eilig"
         let alle = (eilig ? [3, 13, 23] : [9, 19, 29, 39]).map { verbindung(ab: $0, plus: $0 == 9 || $0 == 3 ? 2 : 0) }
-        m.vorfuehren(Zuhause(name: "Zuhause", adresse: "Boxhagener Straße 12, Berlin", ort: ziel), Fahrplan.Antwort(verbindungen: alle, zuFuss: nil),
-                     verbindung(ab: 101), regen, regen)
+        func bahnhof(_ n: String, _ lat: Double, _ lon: Double) -> Ziel { Ziel(name: n, adresse: "Bahnhof", ort: Punkt(lat: lat, lon: lon), bahnhof: true) }
+        m.vorfuehren(zuhause: Ziel(name: "Zuhause", adresse: "Boxhagener Straße 12, Berlin", ort: ziel), ziel: nil, modus: .bahn,
+                     Fahrplan.Antwort(verbindungen: alle, direkt: nil), lage: nil, letzte: verbindung(ab: 101), regen: regen,
+                     bahnhoefe: [bahnhof("S+U Warschauer Straße", 52.5056, 13.4490), bahnhof("S Ostkreuz", 52.5030, 13.4691), bahnhof("S+U Frankfurter Allee", 52.5154, 13.4744), bahnhof("S Ostbahnhof", 52.5103, 13.4346)],
+                     zuletzt: daheim ? [Ziel(name: "Tempelhofer Feld", adresse: "Tempelhofer Damm, Berlin", ort: Punkt(lat: 52.4751, lon: 13.4030))] : [])
+    }
+
+    /// Mit dem Rad durch München-Daglfing, über einen Bahnübergang der S8.
+    private static func radeln(_ m: Modell) {
+        let weg = [(48.15428, 11.64862), (48.14869, 11.64916), (48.14905, 11.65086), (48.14776, 11.65103), (48.14770, 11.65171), (48.14673, 11.65442), (48.14585, 11.65382), (48.14486, 11.65363), (48.14482, 11.65493), (48.14084, 11.65367), (48.13969, 11.65366), (48.13996, 11.65543), (48.14018, 11.65535)].map { Punkt(lat: $0.0, lon: $0.1) }
+        let ziel = Ziel(name: "Zuhause", adresse: "Burgauerstraße 20, München", ort: weg[weg.count - 1])
+        m.standort.vorgeben(weg[0])
+        func halt(_ p: Punkt, _ s: Double) -> Halt { Halt(name: "", ort: p, zeit: .now.addingTimeInterval(s), geplant: .now.addingTimeInterval(s)) }
+        let fahrt = Verbindung(id: "rad", abschnitte: [Abschnitt(art: .rad, von: halt(weg[0], 0), nach: halt(weg[weg.count - 1], 331), meter: 2240, weg: weg)], umstiege: 0)
+        let ort = Punkt(lat: 48.14873, lon: 11.64945)
+        func zug(_ minute: Double) -> Zug {
+            Zug(name: "S8", weg: [Punkt(lat: ort.lat - 0.004, lon: ort.lon), Punkt(lat: ort.lat + 0.004, lon: ort.lon)],
+                ab: .now.addingTimeInterval(minute * 60 - 30), an: .now.addingTimeInterval(minute * 60 + 30), echtzeit: true)
+        }
+        let lage = Schranken.Lage(weg: weg, schranken: [Schranke(id: 1, ort: ort, bauart: .voll)], zuege: [zug(2.6), zug(17)], bis: .now.addingTimeInterval(7200))
+        m.vorfuehren(zuhause: ziel, ziel: nil, modus: .rad, Fahrplan.Antwort(verbindungen: [], direkt: fahrt), lage: lage, letzte: nil,
+                     regen: Regen(werte: (0..<24).map { Regen.Wert(zeit: .now.addingTimeInterval(Double($0) * 300), menge: 0) }), bahnhoefe: [], zuletzt: [])
     }
 
     /// Eine Live-Aktivität lässt iOS erst zu, wenn die App sichtbar ist.
     static func starten(_ m: Modell) {
+        if szene == "radunterwegs", let d = m.direkt(.now) { m.losgehen(d) }
         if szene == "unterwegs" || szene == "insel" { m.losgehen(verbindung(ab: -4)) }
     }
 

@@ -88,7 +88,7 @@ final class FahrplanTests: XCTestCase {
     func testLesen() throws {
         let a = try Fahrplan.lesen(json())
         XCTAssertEqual(a.verbindungen.count, 1)
-        XCTAssertEqual(a.zuFuss?.dauer, 2400)
+        XCTAssertEqual(a.direkt?.dauer, 2400)
         let v = a.verbindungen[0], s = v.fahrten[0]
         XCTAssertEqual(s.linie, Linie(name: "S7", art: .sbahn, farbe: "816DA6", schrift: "FFFFFF"))
         XCTAssertEqual(s.verspaetung, 3)
@@ -154,10 +154,10 @@ final class AuswahlTests: XCTestCase {
     func testZuFussWennSchneller() {
         let bahn = verbindung(fuss("23:15", "23:20"), fahrt("S7", "23:20", "23:30"))
         let laufen = verbindung(fuss("23:00", "23:18"))
-        XCTAssertEqual(rat([bahn], laufen), .zuFuss(laufen))
+        XCTAssertEqual(rat([bahn], laufen), .direkt(laufen))
         XCTAssertEqual(rat([bahn], verbindung(fuss("23:00", "23:45"))), .fahrt(bahn))
-        XCTAssertEqual(rat([bahn], laufen, entfernung: 50), .zuHause)
-        XCTAssertEqual(rat([], laufen), .zuFuss(laufen))
+        XCTAssertEqual(rat([bahn], laufen, entfernung: 50), .da)
+        XCTAssertEqual(rat([], laufen), .direkt(laufen))
     }
 
     func testEile() {
@@ -169,7 +169,7 @@ final class AuswahlTests: XCTestCase {
     }
 
     private func rat(_ v: [Verbindung], _ laufen: Verbindung? = nil, entfernung: Double = 5000) -> Rat {
-        Auswahl.rat(Fahrplan.Antwort(verbindungen: v, zuFuss: laufen), entfernung: entfernung, jetzt: jetzt)
+        Auswahl.rat(Fahrplan.Antwort(verbindungen: v, direkt: laufen), entfernung: entfernung, jetzt: jetzt)
     }
 }
 
@@ -282,5 +282,210 @@ final class FahrtTests: XCTestCase {
     /// Mehr als 4 KB nimmt iOS für den Sperrbildschirm nicht an.
     func testStandIstKlein() throws {
         XCTAssertLessThan(try JSONEncoder().encode(stand("23:15")).count, 1000)
+    }
+}
+
+final class ModusTests: XCTestCase {
+    private let a = Punkt(lat: 52.5, lon: 13.4), b = Punkt(lat: 52.52, lon: 13.45)
+
+    private func rad(_ von: String, _ bis: String) -> Abschnitt {
+        var r = fuss(von, bis)
+        r.art = .rad
+        return r
+    }
+
+    func testAdressenJeModus() {
+        let rad = Fahrplan.naechste(von: a, nach: b, ab: t("23:00"), modus: .rad).absoluteString
+        XCTAssertTrue(rad.contains("directModes=BIKE") && rad.contains("preTransitModes=BIKE") && rad.contains("cyclingSpeed=6.944"), rad)
+        XCTAssertTrue(Fahrplan.naechste(von: a, nach: b, ab: t("23:00"), modus: .scooter).absoluteString.contains("cyclingSpeed=5.556"))
+        let fuss = Fahrplan.naechste(von: a, nach: b, ab: t("23:00"), modus: .fuss).absoluteString
+        XCTAssertTrue(fuss.contains("transitModes=&"), fuss)
+        XCTAssertFalse(fuss.contains("cyclingSpeed"))
+        XCTAssertFalse(Fahrplan.naechste(von: a, nach: b, ab: t("23:00")).absoluteString.contains("BIKE"))
+        XCTAssertTrue(Fahrplan.auffrischen("x", modus: .rad).absoluteString.contains("preTransitModes=BIKE"))
+    }
+
+    func testRadWirdZumScooter() throws {
+        let json = Data(#"{"itineraries":[],"direct":[{"id":"d","startTime":"2026-12-30T22:00:00Z","transfers":0,"legs":[{"mode":"BIKE","from":{"name":"START","lat":52.5,"lon":13.4},"to":{"name":"END","lat":52.52,"lon":13.45},"startTime":"2026-12-30T22:00:00Z","endTime":"2026-12-30T22:12:00Z","distance":4000}]}]}"#.utf8)
+        let s = try XCTUnwrap(Fahrplan.lesen(json, modus: .scooter).direkt)
+        XCTAssertEqual(s.abschnitte[0].art, .scooter)
+        XCTAssertNil(s.ersteFahrt)
+        XCTAssertNil(s.abschnitte[0].linie)
+        XCTAssertEqual(try Fahrplan.lesen(json, modus: .rad).direkt?.abschnitte[0].art, .rad)
+    }
+
+    /// Mit dem Rad lohnt sich die Bahn erst, wenn sie samt Abstellen deutlich schneller ist.
+    func testRadOderBahn() {
+        let durch = verbindung(rad("23:00", "23:41")), bahn = verbindung(rad("23:03", "23:13"), fahrt("S11", "23:13", "23:33"), fuss("23:33", "23:37"))
+        func rat(_ d: Verbindung) -> Rat { Auswahl.rat(Fahrplan.Antwort(verbindungen: [bahn], direkt: d), entfernung: 9000, modus: .rad, jetzt: t("23:00")) }
+        XCTAssertEqual(rat(durch), .fahrt(bahn))
+        let kurz = verbindung(rad("23:00", "23:39"))
+        XCTAssertEqual(rat(kurz), .direkt(kurz))
+        XCTAssertEqual(Auswahl.rat(Fahrplan.Antwort(verbindungen: [bahn], direkt: durch), entfernung: 9000, modus: .fuss, jetzt: t("23:00")), .direkt(durch))
+    }
+
+    func testUnterwegsMitDemRad() {
+        let v = verbindung(rad("23:05", "23:20"))
+        func s(_ uhr: String) -> Fahrtstand { Fahrt.stand(v, puffer: 2, begonnen: t("23:00"), ziel: "Ostkreuz", jetzt: t(uhr)) }
+        XCTAssertEqual(s("23:01").titel, "Losfahren in")
+        XCTAssertEqual(s("23:01").bis, t("23:05"))
+        XCTAssertEqual(s("23:01").hinweis, "Ostkreuz")
+        XCTAssertEqual(s("23:10").titel, "Am Ziel in")
+        XCTAssertEqual(s("23:10").hinweis, "Mit dem Fahrrad")
+        XCTAssertEqual(s("23:20").titel, "Du bist da")
+        let m = Fahrt.meldungen(v, puffer: 2, ziel: "Ostkreuz", jetzt: t("23:00"), zone: berlin)
+        XCTAssertEqual(m.map(\.titel), ["Jetzt losfahren"])
+        XCTAssertEqual(m[0].zeit, t("23:05"))
+        // Zum Bahnhof mit dem Rad, das letzte Stück zu Fuß.
+        let g = verbindung(rad("23:03", "23:13"), fahrt("S11", "23:13", "23:33"), fuss("23:33", "23:37"))
+        XCTAssertEqual(Fahrt.stand(g, puffer: 0, begonnen: t("23:00"), jetzt: t("23:01")).titel, "Losfahren in")
+        XCTAssertEqual(Fahrt.stand(g, puffer: 0, begonnen: t("23:00"), jetzt: t("23:35")).hinweis, "Zu Fuß")
+    }
+
+    func testBahnhoefe() throws {
+        let json = Data(#"[{"name":"Weit weg","lat":52.53,"lon":13.4,"modes":["SUBURBAN"]},{"name":"S Nah (Berlin)","lat":52.501,"lon":13.4,"modes":["SUBURBAN","BUS"]},{"name":"Berlin Nah","lat":52.5011,"lon":13.4,"modes":["REGIONAL_RAIL"]},{"name":"Bushalt","lat":52.5,"lon":13.4,"modes":["BUS"]}]"#.utf8)
+        XCTAssertEqual(try Fahrplan.bahnhoefeLesen(json, um: a).map(\.name), ["S Nah", "Weit weg"])
+        XCTAssertTrue(Fahrplan.bahnhoefe(um: a).absoluteString.contains("min=52.45000,13.3"))
+    }
+}
+
+final class SchrankenTests: XCTestCase {
+    /// Der Weg geht 2 km nach Osten, die Gleise kreuzen genau in der Mitte.
+    private let weg = [Punkt(lat: 52, lon: 13), Punkt(lat: 52, lon: 13.0291)]
+    private let mitte = Punkt(lat: 52, lon: 13.01455)
+    private func schranke(_ bauart: Schranke.Bauart = .halb, _ p: Punkt? = nil) -> Schranke { Schranke(id: 1, ort: p ?? mitte, bauart: bauart) }
+    /// Fährt vier Minuten von Süden nach Norden und ist nach zwei Minuten am Übergang.
+    private func zug(_ uhr: String, _ name: String = "S8", echt: Bool = true) -> Zug {
+        Zug(name: name, weg: [Punkt(lat: 51.98, lon: 13.01455), Punkt(lat: 52.02, lon: 13.01455)], ab: t(uhr).addingTimeInterval(-120), an: t(uhr).addingTimeInterval(120), echtzeit: echt)
+    }
+    private func rad(_ von: String, _ bis: String) -> Abschnitt {
+        var r = fuss(von, bis)
+        r.art = .rad
+        return r
+    }
+    private func lage(_ zuege: [Zug]?, _ s: Schranke? = nil) -> Schranken.Lage { Schranken.Lage(weg: weg, schranken: [s ?? schranke()], zuege: zuege, bis: t("23:59")) }
+
+    func testLesen() throws {
+        let s = try Schranken.lesen(Data(#"{"version":0.6,"elements":[{"type":"node","id":1,"lat":52,"lon":13,"tags":{"railway":"level_crossing","crossing:barrier":"half"}},{"type":"node","id":2,"lat":52,"lon":13,"tags":{"railway":"level_crossing","crossing:barrier":"no"}},{"type":"node","id":3,"lat":52,"lon":13,"tags":{"railway":"level_crossing"}},{"type":"node","id":4,"lat":52,"lon":13,"tags":{"railway":"crossing"}},{"type":"node","id":5000000000,"lat":52,"lon":13,"tags":{"railway":"crossing","crossing:barrier":"full"}}]}"#.utf8))
+        XCTAssertEqual(s.map(\.id), [1, 3, 5_000_000_000])
+        XCTAssertEqual(s.map(\.bauart), [.halb, .unbekannt, .voll])
+    }
+
+    func testZuegeLesen() throws {
+        let z = try Schranken.zuegeLesen(Data(#"[{"trips":[{"tripId":"a","displayName":"RE7 (3742)"}],"mode":"REGIONAL_RAIL","distance":1,"departure":"2026-12-30T22:00:00Z","arrival":"2026-12-30T22:04:00Z","realTime":true,"polyline":"_p~iF~ps|U_ulLnnqC"},{"trips":[],"mode":"COACH","departure":"2026-12-30T22:00:00Z","arrival":"2026-12-30T22:04:00Z","polyline":""}]"#.utf8))
+        XCTAssertEqual(z.map(\.name), ["RE7"])
+        XCTAssertEqual(z[0].weg.count, 2)
+    }
+
+    /// Der Dienst soll den genauen Weg nicht erfahren.
+    func testKastenIstGrob() throws {
+        let k = try XCTUnwrap(Kasten(weg, rand: 0.002)).grob
+        let u = Schranken.adresse(k).absoluteString.removingPercentEncoding ?? ""
+        XCTAssertTrue(u.contains("(51.99,12.99,52.01,13.04)"), u)
+        XCTAssertTrue(k.enthaelt(try XCTUnwrap(Kasten(weg, rand: 0.002))))
+        XCTAssertNil(Kasten([], rand: 1))
+    }
+
+    func testAufWeg() {
+        let q = Schranken.aufWeg(weg, [schranke()])
+        XCTAssertEqual(q.count, 1)
+        XCTAssertEqual(q[0].anteil, 0.5, accuracy: 0.01)
+        // Zu weit weg
+        XCTAssertTrue(Schranken.aufWeg(weg, [schranke(.halb, Punkt(lat: 52.0005, lon: 13.01455))]).isEmpty)
+        // Zwei Gleise sind eine Schranke, und die langsamere Bauart zählt.
+        let zwei = Schranken.aufWeg(weg, [schranke(), Schranke(id: 2, ort: Punkt(lat: 52, lon: 13.0147), bauart: .voll)])
+        XCTAssertEqual(zwei.map(\.schranke.bauart), [.voll])
+    }
+
+    /// Wer vor den Gleisen abbiegt, muss nicht hinüber.
+    func testAbbiegenVorDenGleisen() {
+        let vorher = [Punkt(lat: 52, lon: 13), Punkt(lat: 52, lon: 13.0144), Punkt(lat: 52.01, lon: 13.0144)]
+        XCTAssertEqual(Schranken.aufWeg(vorher, [schranke()]).count, 1)
+        XCTAssertTrue(Schranken.aufWeg(vorher, [schranke()], zuege: [zug("23:10")]).isEmpty)
+        XCTAssertEqual(Schranken.aufWeg(weg, [schranke()], zuege: [zug("23:10")]).count, 1)
+    }
+
+    func testSperren() {
+        let s = Schranken.sperren(schranke(), [zug("23:10")])
+        XCTAssertEqual(s.count, 1)
+        XCTAssertEqual(s[0].von.timeIntervalSince(t("23:10")), -90, accuracy: 1)
+        XCTAssertEqual(s[0].bis.timeIntervalSince(t("23:10")), 50, accuracy: 1)
+        // Vollschranken schließen früher, ohne Echtzeit gibt es mehr Luft.
+        XCTAssertEqual(Schranken.sperren(schranke(.voll), [zug("23:10", echt: false)])[0].von.timeIntervalSince(t("23:10")), -180, accuracy: 1)
+        // Zwei Züge kurz hintereinander: Sie bleibt unten.
+        let zwei = Schranken.sperren(schranke(), [zug("23:12", "RB40"), zug("23:10")])
+        XCTAssertEqual(zwei.map(\.zug), ["S8, RB40"])
+        // Ein Zug auf einer anderen Strecke zählt nicht.
+        XCTAssertTrue(Schranken.sperren(schranke(.halb, Punkt(lat: 52, lon: 13.02)), [zug("23:10")]).isEmpty)
+    }
+
+    /// Zehn Minuten Fahrt, nach fünf am Übergang. Der Zug kommt um 23:05, also sperrt er von 23:03:30 bis 23:05:50.
+    func testDirektWartetAufDieOffeneSchranke() throws {
+        let v = verbindung(rad("23:00", "23:10"))
+        let n = Schranken.direkt(v, lage([zug("23:05")]), jetzt: t("23:00"))
+        XCTAssertEqual(n.start.timeIntervalSince(t("23:00")), 60, accuracy: 16)
+        let s = try XCTUnwrap(n.schranken?.stellen.first)
+        XCTAssertTrue(s.offen)
+        XCTAssertGreaterThanOrEqual(s.ankunft, t("23:05").addingTimeInterval(49))
+        // Fahrzeit plus die Minute für Stau
+        XCTAssertEqual(n.dauer, 660, accuracy: 1)
+        XCTAssertEqual(n.schranken?.warten, 0)
+        // Auch die Minute Reserve muss noch vor dem nächsten Zug liegen.
+        XCTAssertGreaterThan(Schranken.direkt(v, lage([zug("23:07")]), jetzt: t("23:00")).start, t("23:02"))
+        XCTAssertEqual(Schranken.direkt(v, lage([zug("23:30")]), jetzt: t("23:00")).start, t("23:00"))
+    }
+
+    /// Die Losfahrzeit darf nicht mit der Uhr mitwandern.
+    func testDirektBleibtStehen() {
+        let v = verbindung(rad("23:00", "23:10")), l = lage([zug("23:05")])
+        let erste = Schranken.direkt(v, l, jetzt: t("23:00")).start
+        for s in stride(from: 0.0, to: erste.timeIntervalSince(t("23:00")), by: 5) {
+            // Wird sie zwischen zwei Rasterpunkten frei, darf es ein paar Sekunden früher losgehen.
+            XCTAssertEqual(Schranken.direkt(v, l, jetzt: t("23:00").addingTimeInterval(s)).start.timeIntervalSince(erste), 0, accuracy: 15, "\(s)")
+        }
+    }
+
+    func testDirektOhneAusweg() throws {
+        let alle = (0...30).map { zug(String(format: "23:%02d", $0)) }
+        let n = Schranken.direkt(verbindung(rad("23:00", "23:10")), lage(alle), jetzt: t("23:00"))
+        XCTAssertEqual(n.start, t("23:00"))
+        XCTAssertGreaterThan(try XCTUnwrap(n.schranken?.warten), 600)
+        XCTAssertEqual(n.schranken?.stellen.first?.offen, false)
+    }
+
+    func testOhneSchrankeAendertSichNichts() {
+        let v = verbindung(rad("23:00", "23:10"))
+        XCTAssertNil(Schranken.direkt(v, nil, jetzt: t("23:03")).schranken)
+        XCTAssertEqual(Schranken.direkt(v, nil, jetzt: t("23:03")).ende, t("23:13"))
+        let leer = Schranken.Lage(weg: weg, schranken: [], zuege: [], bis: nil)
+        XCTAssertEqual(Schranken.direkt(v, leer, jetzt: t("23:03")).dauer, 600)
+    }
+
+    func testOhneZugzeitenWirdWartenEingeplant() {
+        let n = Schranken.direkt(verbindung(rad("23:00", "23:10")), lage(nil), jetzt: t("23:00"))
+        XCTAssertEqual(n.dauer, 780)
+        XCTAssertEqual(n.schranken?.geschaetzt, false)
+        let b = Schranken.zurBahn(verbindung(rad("23:10", "23:20"), fahrt("S7", "23:20", "23:30")), lage(nil), puffer: 2)
+        XCTAssertEqual(b.losgehen(puffer: 2), t("23:05"))
+    }
+
+    /// Normal ginge es um 23:08 los, mit der Minute Reserve um 23:07, dann wäre man um 23:12 an der Schranke.
+    /// Die eigene Bahn um 23:13 schließt sie aber schon ab 23:11:30.
+    func testZurBahnGehtFrueherLos() throws {
+        let v = verbindung(rad("23:10", "23:20"), fahrt("S7", "23:20", "23:30"))
+        let n = Schranken.zurBahn(v, lage([zug("23:13")]), puffer: 2)
+        XCTAssertEqual(n.losgehen(puffer: 2).timeIntervalSince(t("23:05")), 25, accuracy: 16)
+        XCTAssertEqual(n.spaetestens, t("23:10"))
+        XCTAssertTrue(try XCTUnwrap(n.schranken?.stellen.first).offen)
+        // Freie Strecke: nur die Minute Reserve.
+        XCTAssertEqual(Schranken.zurBahn(v, lage([zug("23:50")]), puffer: 2).losgehen(puffer: 2), t("23:07"))
+        // Zweimal planen darf nicht doppelt abziehen.
+        XCTAssertEqual(Schranken.zurBahn(n, lage([zug("23:13")]), puffer: 2), n)
+        XCTAssertEqual(Schranken.zurBahn(n, nil, puffer: 2).losgehen(puffer: 2), t("23:08"))
+    }
+
+    func testMeldungVersprichtNichts() {
+        let n = Schranken.zurBahn(verbindung(rad("23:10", "23:20"), fahrt("S7", "23:20", "23:30")), lage([zug("23:13")]), puffer: 2)
+        XCTAssertTrue(Fahrt.meldungen(n, puffer: 2, jetzt: t("23:00"), zone: berlin)[0].text.hasSuffix("voraussichtlich offen."))
     }
 }

@@ -48,6 +48,72 @@ extension View {
     }
 }
 
+extension View {
+    /// Schwebt über der Karte: Glas ab iOS 26, davor Material mit Schatten. Nur für Bedienelemente, nie auf dem Glasblatt.
+    @ViewBuilder func schwebend(gewaehlt: Bool = false, id: String, in raum: Namespace.ID) -> some View {
+        if #available(iOS 26.0, *) {
+            glassEffect(gewaehlt ? .regular.tint(.blue).interactive() : .regular.interactive(), in: .capsule).glassEffectID(id, in: raum)
+        } else {
+            background(gewaehlt ? AnyShapeStyle(.blue) : AnyShapeStyle(.regularMaterial), in: .capsule)
+                .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+        }
+    }
+
+    /// Ein runder Knopf auf dem Blatt. Das Blatt ist schon aus Glas, darauf kommt kein zweites.
+    func rund() -> some View {
+        font(.body.weight(.medium)).frame(width: 44, height: 44).background(Color(.tertiarySystemFill), in: .circle).contentShape(.circle)
+    }
+}
+
+/// Hält Glasflächen zusammen, damit sie beim Umschalten ineinanderfließen.
+struct Glasgruppe<Inhalt: View>: View {
+    var abstand: CGFloat = 8
+    @ViewBuilder var inhalt: Inhalt
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: abstand) { inhalt }
+        } else {
+            inhalt
+        }
+    }
+}
+
+/// Bus und Bahn, Fahrrad, E-Scooter oder zu Fuß. Der gewählte Modus zeigt seinen Namen.
+struct Modusleiste: View {
+    @Environment(Modell.self) private var modell
+    @Environment(\.accessibilityReduceMotion) private var ruhig
+    @Namespace private var raum
+
+    var body: some View {
+        Glasgruppe(abstand: 14) {
+            HStack(spacing: 8) {
+                ForEach(Modus.allCases) { m in
+                    let an = modell.modus == m
+                    Button {
+                        withAnimation(ruhig ? nil : .bouncy(duration: 0.45)) { modell.modus = m }
+                    } label: {
+                        HStack(spacing: 7) {
+                            Image(systemName: m.symbol).font(.body.weight(.semibold))
+                            if an { Text(m.name).font(.subheadline.weight(.semibold)).lineLimit(1).fixedSize() }
+                        }
+                        .foregroundStyle(an ? Color.white : Color.primary)
+                        .padding(.horizontal, an ? 16 : 0)
+                        .frame(minWidth: 48, minHeight: 48)
+                        .contentShape(.capsule)
+                    }
+                    .buttonStyle(.plain)
+                    .schwebend(gewaehlt: an, id: m.id, in: raum)
+                    .accessibilityLabel(m.name)
+                    .accessibilityAddTraits(an ? .isSelected : [])
+                }
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .sensoryFeedback(.selection, trigger: modell.modus)
+    }
+}
+
 /// Ein breiter Knopf mit Symbol, wie ihn Apple unten auf Karten setzt.
 struct BreiterKnopf: View {
     let titel: String
