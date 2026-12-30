@@ -49,8 +49,8 @@ struct SucheView: View {
                     Button { hier() } label: {
                         Label {
                             VStack(alignment: .leading) {
-                                Text("Aktueller Standort").foregroundStyle(.primary)
-                                Text("Wenn du gerade zu Hause bist").font(.subheadline).foregroundStyle(.secondary)
+                                Text("Aktueller Standort").foregroundStyle(Color.primary)
+                                Text("Wenn du gerade zu Hause bist").font(.subheadline).foregroundStyle(Color.secondary)
                             }
                         } icon: {
                             if wartetAufOrt { ProgressView() } else { Image(systemName: "location.fill") }
@@ -62,8 +62,8 @@ struct SucheView: View {
                         Button { Task { await nehmen(t) } } label: {
                             Label {
                                 VStack(alignment: .leading) {
-                                    Text(t.title).foregroundStyle(.primary)
-                                    if !t.subtitle.isEmpty { Text(t.subtitle).font(.subheadline).foregroundStyle(.secondary) }
+                                    Text(t.title).foregroundStyle(Color.primary)
+                                    if !t.subtitle.isEmpty { Text(t.subtitle).font(.subheadline).foregroundStyle(Color.secondary) }
                                 }
                             } icon: {
                                 Image(systemName: "mappin.circle.fill")
@@ -77,7 +77,10 @@ struct SucheView: View {
             .searchable(text: $suche.text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Straße und Hausnummer")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { schliessen() } } }
             .alert("Adresse nicht gefunden", isPresented: $fehler) {} message: { Text("Prüfe deine Internetverbindung und versuch es noch einmal.") }
-            .onAppear { suche.umgebung(modell.standort.ort) }
+            .onAppear {
+                suche.umgebung(modell.standort.ort)
+                if Demo.szene == "suche" { suche.text = "Boxhagener Str" }
+            }
             .onChange(of: modell.standort.ort) { if wartetAufOrt { hier() } }
             .onChange(of: modell.standort.abgelehnt) { _, nein in if nein { wartetAufOrt = false } }
         }

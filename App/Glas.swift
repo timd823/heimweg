@@ -39,7 +39,12 @@ extension View {
     func karte() -> some View {
         padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .kartengrund()
+    }
+
+    /// Eine feste Farbe statt `.fill`: Das wird auf dem Glas lebhaft gemischt und wirkt dann schmutzig grau.
+    func kartengrund() -> some View {
+        background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 }
 

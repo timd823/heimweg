@@ -26,6 +26,7 @@ while read -r name szene licht; do
   bild "$name"
 done <<ENDE
 willkommen willkommen light
+suche suche light
 start start light
 gross gross light
 eilig-dunkel eilig dark

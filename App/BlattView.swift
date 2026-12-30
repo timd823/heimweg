@@ -148,7 +148,7 @@ private struct RatView: View {
                         if v.id != liste.last?.id { Divider().padding(.leading, 16) }
                     }
                 }
-                .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .kartengrund()
             }
         }
     }
@@ -281,20 +281,19 @@ private struct Zeile: View {
     let jetzt: Date
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
                 Text("\(Zeit.uhr(verbindung.ersteFahrt?.start ?? verbindung.start)) – \(Zeit.uhr(verbindung.ende))").font(.headline).monospacedDigit()
-                Wegleiste(verbindung: verbindung)
-            }
-            Spacer(minLength: 0)
-            VStack(alignment: .trailing, spacing: 4) {
-                Text("los in \(Zeit.dauer(Double(Auswahl.minuten(bis: verbindung.losgehen(puffer: puffer), jetzt: jetzt) * 60)))").font(.subheadline).foregroundStyle(.secondary)
                 if let f = verbindung.ersteFahrt, f.echtzeit, f.verspaetung > 0 {
-                    Text("+\(f.verspaetung) Min").font(.caption.weight(.semibold)).foregroundStyle(.red)
+                    Text("+\(f.verspaetung)").font(.subheadline.weight(.semibold)).foregroundStyle(.red).accessibilityLabel("\(f.verspaetung) Minuten später")
                 }
+                Spacer(minLength: 0)
+                Text("los in \(Zeit.dauer(Double(Auswahl.minuten(bis: verbindung.losgehen(puffer: puffer), jetzt: jetzt) * 60)))").font(.subheadline).foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            Wegleiste(verbindung: verbindung)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .contentShape(.rect)
     }
@@ -316,7 +315,7 @@ private struct Kachel<Unten: View>: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .kartengrund()
         .accessibilityElement(children: .combine)
     }
 }

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct WillkommenView: View {
     @Environment(Modell.self) private var modell
-    @State private var suche = false
+    @State private var suche = Demo.szene == "suche"
 
     var body: some View {
         VStack(spacing: 0) {

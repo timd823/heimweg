@@ -11,6 +11,7 @@ enum Demo {
         let hier = Punkt(lat: 52.5219, lon: 13.4132)
         guard szene != "willkommen" else { return }
         m.standort.vorgeben(hier)
+        guard szene != "suche" else { return }
         let regen = Regen(werte: (0..<24).map { Regen.Wert(zeit: .now.addingTimeInterval(Double($0) * 300), menge: (3...9).contains($0) ? 1.8 : 0) })
         let eilig = szene == "eilig"
         let alle = (eilig ? [3, 13, 23] : [9, 19, 29, 39]).map { verbindung(ab: $0, plus: $0 == 9 || $0 == 3 ? 2 : 0) }

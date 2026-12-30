@@ -12,7 +12,7 @@ struct EinstellungenView: View {
                 Section("Zuhause") {
                     Button { suche = true } label: {
                         HStack {
-                            Label { Text(modell.zuhause?.adresse ?? "Festlegen").foregroundStyle(.primary) } icon: { Image(systemName: "house.fill").foregroundStyle(.green) }
+                            Label { Text(modell.zuhause?.adresse ?? "Festlegen").foregroundStyle(Color.primary) } icon: { Image(systemName: "house.fill").foregroundStyle(.green) }
                             Spacer()
                             Text("Ändern")
                         }
