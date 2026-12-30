@@ -1,0 +1,110 @@
+-rw-r--r--  1 runner  staff  869083 Dec 30 05:14 Heimweg.ipa
+Archive:  Heimweg.ipa
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        0  12-30-2026 05:14   Payload/
+        0  12-30-2026 05:14   Payload/Heimweg.app/
+        0  12-30-2026 05:14   Payload/Heimweg.app/PlugIns/
+        0  12-30-2026 05:14   Payload/Heimweg.app/PlugIns/HeimwegAktivitaet.appex/
+   393672  12-30-2026 05:14   Payload/Heimweg.app/PlugIns/HeimwegAktivitaet.appex/HeimwegAktivitaet
+      887  12-30-2026 05:14   Payload/Heimweg.app/PlugIns/HeimwegAktivitaet.appex/Info.plist
+     7680  12-30-2026 05:14   Payload/Heimweg.app/AppIcon60x60@2x.png
+  2998024  12-30-2026 05:14   Payload/Heimweg.app/Heimweg
+    58184  12-30-2026 05:14   Payload/Heimweg.app/Assets.car
+     9738  12-30-2026 05:14   Payload/Heimweg.app/AppIcon76x76@2x~ipad.png
+     1386  12-30-2026 05:14   Payload/Heimweg.app/Info.plist
+        8  12-30-2026 05:14   Payload/Heimweg.app/PkgInfo
+---------                     -------
+  3469579                     12 files
+Dict {
+    CFBundleName = Heimweg
+    DTSDKName = iphoneos26.5
+    DTXcode = 2660
+    CFBundleIcons~ipad = Dict {
+        CFBundlePrimaryIcon = Dict {
+            CFBundleIconFiles = Array {
+                AppIcon60x60
+                AppIcon76x76
+            }
+        }
+    }
+    ITSAppUsesNonExemptEncryption = false
+    DTSDKBuild = 23F81a
+    CFBundleDevelopmentRegion = de
+    CFBundleVersion = 8
+    BuildMachineOSBuild = 25G342
+    HeimwegKontakt = https://github.com/timd823/heimweg
+    DTPlatformName = iphoneos
+    CFBundlePackageType = APPL
+    CFBundleShortVersionString = 1.1.0
+    CFBundleSupportedPlatforms = Array {
+        iPhoneOS
+    }
+    UIBackgroundModes = Array {
+        location
+    }
+    UILaunchScreen = Dict {
+    }
+    CFBundleInfoDictionaryVersion = 6.0
+    CFBundleExecutable = Heimweg
+    DTCompiler = com.apple.compilers.llvm.clang.1_0
+    UIRequiredDeviceCapabilities = Array {
+        arm64
+    }
+    MinimumOSVersion = 17.0
+    CFBundleIdentifier = de.heimweg.app
+    UIDeviceFamily = Array {
+        1
+    }
+    DTPlatformVersion = 26.5
+    DTXcodeBuild = 17F113
+    CFBundleDisplayName = Heimweg
+    CFBundleIcons = Dict {
+        CFBundlePrimaryIcon = Dict {
+            CFBundleIconFiles = Array {
+                AppIcon60x60
+            }
+            CFBundleIconName = AppIcon
+        }
+    }
+    LSRequiresIPhoneOS = true
+    UISupportedInterfaceOrientations = Array {
+        UIInterfaceOrientationPortrait
+    }
+    NSSupportsLiveActivities = true
+    DTPlatformBuild = 23F81a
+    NSLocationWhenInUseUsageDescription = Heimweg sucht ab deinem Standort die beste Verbindung nach Hause und begleitet dich unterwegs.
+}
+Dict {
+    CFBundleName = HeimwegAktivitaet
+    DTSDKName = iphoneos26.5
+    DTXcode = 2660
+    DTSDKBuild = 23F81a
+    CFBundleDevelopmentRegion = de
+    CFBundleVersion = 8
+    BuildMachineOSBuild = 25G342
+    DTPlatformName = iphoneos
+    CFBundlePackageType = XPC!
+    CFBundleShortVersionString = 1.1.0
+    CFBundleSupportedPlatforms = Array {
+        iPhoneOS
+    }
+    CFBundleInfoDictionaryVersion = 6.0
+    CFBundleExecutable = HeimwegAktivitaet
+    DTCompiler = com.apple.compilers.llvm.clang.1_0
+    UIRequiredDeviceCapabilities = Array {
+        arm64
+    }
+    MinimumOSVersion = 17.0
+    CFBundleIdentifier = de.heimweg.app.aktivitaet
+    UIDeviceFamily = Array {
+        1
+    }
+    DTPlatformVersion = 26.5
+    DTXcodeBuild = 17F113
+    CFBundleDisplayName = Heimweg
+    DTPlatformBuild = 23F81a
+    NSExtension = Dict {
+        NSExtensionPointIdentifier = com.apple.widgetkit-extension
+    }
+}

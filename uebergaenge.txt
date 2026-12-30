@@ -1,0 +1,372 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API via overpass-rust v.0.5.0",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-30T05:21:36Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 292710815,
+  "lat": 48.1487335,
+  "lon": 11.6494515,
+  "tags": {
+    "crossing:activation": "remote",
+    "crossing:barrier": "double_half",
+    "crossing:light": "yes",
+    "crossing:saltire": "yes",
+    "crossing:supervision": "camera",
+    "maxheight:signed": "no",
+    "railway": "level_crossing",
+    "railway:position": "30.6",
+    "railway:position:exact": "30.593",
+    "railway:ref": "Daglfinger Str."
+  }
+},
+{
+  "type": "node",
+  "id": 330240751,
+  "lat": 48.1354922,
+  "lon": 11.6480662,
+  "tags": {
+    "maxheight:signed": "no",
+    "railway": "level_crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 330241912,
+  "lat": 48.1357542,
+  "lon": 11.6424166,
+  "tags": {
+    "maxheight:signed": "no",
+    "railway": "level_crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 443090396,
+  "lat": 48.1334668,
+  "lon": 11.6537532,
+  "tags": {
+    "crossing:barrier": "half",
+    "crossing:light": "yes",
+    "crossing:saltire": "yes",
+    "maxheight:signed": "no",
+    "railway": "level_crossing",
+    "railway:position": "32.3",
+    "railway:position:exact": "32.340",
+    "railway:ref": "BÜ Thomas-Hauser-Straße"
+  }
+},
+{
+  "type": "node",
+  "id": 443090397,
+  "lat": 48.1301191,
+  "lon": 11.6550495,
+  "tags": {
+    "crossing:activation": "remote",
+    "crossing:barrier": "half",
+    "crossing:light": "yes",
+    "crossing:saltire": "yes",
+    "maxheight:signed": "no",
+    "railway": "level_crossing",
+    "railway:position": "32.7",
+    "railway:position:exact": "32.717",
+    "railway:ref": "BÜ Xaver-Weismor-Straße"
+  }
+},
+{
+  "type": "node",
+  "id": 510988427,
+  "lat": 48.1357232,
+  "lon": 11.6487625,
+  "tags": {
+    "maxheight:signed": "no",
+    "railway": "level_crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 515993340,
+  "lat": 48.1365905,
+  "lon": 11.6411953,
+  "tags": {
+    "crossing:barrier": "no",
+    "railway": "level_crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 517240718,
+  "lat": 48.1360880,
+  "lon": 11.6459438,
+  "tags": {
+    "railway": "level_crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 517240725,
+  "lat": 48.1363071,
+  "lon": 11.6433283,
+  "tags": {
+    "railway": "level_crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 582843068,
+  "lat": 48.1365770,
+  "lon": 11.6413243,
+  "tags": {
+    "crossing:barrier": "no",
+    "railway": "level_crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 650088555,
+  "lat": 48.1487439,
+  "lon": 11.6495230,
+  "tags": {
+    "crossing:activation": "remote",
+    "crossing:barrier": "double_half",
+    "crossing:light": "yes",
+    "crossing:saltire": "yes",
+    "crossing:supervision": "camera",
+    "maxheight:signed": "no",
+    "railway": "level_crossing",
+    "railway:position": "30.6",
+    "railway:position:exact": "30.593",
+    "railway:ref": "Daglfinger Str."
+  }
+},
+{
+  "type": "node",
+  "id": 650088556,
+  "lat": 48.1487172,
+  "lon": 11.6493403,
+  "tags": {
+    "crossing:activation": "remote",
+    "crossing:barrier": "double_half",
+    "crossing:light": "yes",
+    "crossing:saltire": "yes",
+    "crossing:supervision": "camera",
+    "maxheight:signed": "no",
+    "railway": "level_crossing",
+    "railway:position": "30.6",
+    "railway:position:exact": "30.593",
+    "railway:ref": "Daglfinger Str."
+  }
+},
+{
+  "type": "node",
+  "id": 650103458,
+  "lat": 48.1562057,
+  "lon": 11.6484670,
+  "tags": {
+    "crossing:barrier": "double_half",
+    "crossing:light": "yes",
+    "crossing:saltire": "yes",
+    "maxheight:signed": "no",
+    "railway": "level_crossing",
+    "railway:position": "29.8",
+    "railway:position:exact": "29.755",
+    "railway:ref": "Brodersenstr."
+  }
+},
+{
+  "type": "node",
+  "id": 650103459,
+  "lat": 48.1562306,
+  "lon": 11.6484048,
+  "tags": {
+    "crossing:barrier": "double_half",
+    "crossing:light": "yes",
+    "crossing:saltire": "yes",
+    "maxheight:signed": "no",
+    "railway": "level_crossing",
+    "railway:position": "29.8",
+    "railway:position:exact": "29.755",
+    "railway:ref": "Brodersenstr."
+  }
+},
+{
+  "type": "node",
+  "id": 1016172907,
+  "lat": 48.1355363,
+  "lon": 11.6480701,
+  "tags": {
+    "maxheight:signed": "no",
+    "railway": "level_crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 1180770363,
+  "lat": 48.1357031,
+  "lon": 11.6487319,
+  "tags": {
+    "maxheight:signed": "no",
+    "railway": "level_crossing",
+    "source": "Bing;Aeroview"
+  }
+},
+{
+  "type": "node",
+  "id": 3685725895,
+  "lat": 48.1562434,
+  "lon": 11.6484615,
+  "tags": {
+    "crossing:barrier": "full",
+    "crossing:light": "yes",
+    "crossing:saltire": "yes",
+    "railway": "crossing",
+    "railway:position:exact": "29.755",
+    "railway:ref": "Brodersenstr."
+  }
+},
+{
+  "type": "node",
+  "id": 3685725896,
+  "lat": 48.1562622,
+  "lon": 11.6484003,
+  "tags": {
+    "crossing:barrier": "full",
+    "crossing:light": "yes",
+    "crossing:saltire": "yes",
+    "railway": "crossing",
+    "railway:position:exact": "29.755",
+    "railway:ref": "Brodersenstr."
+  }
+},
+{
+  "type": "node",
+  "id": 3685773571,
+  "lat": 48.1486829,
+  "lon": 11.6493435,
+  "tags": {
+    "crossing:barrier": "full",
+    "railway": "crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 3685773572,
+  "lat": 48.1486991,
+  "lon": 11.6494547,
+  "tags": {
+    "crossing:barrier": "full",
+    "railway": "crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 3685773574,
+  "lat": 48.1487098,
+  "lon": 11.6495265,
+  "tags": {
+    "crossing:barrier": "full",
+    "railway": "crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 3685773578,
+  "lat": 48.1487521,
+  "lon": 11.6493354,
+  "tags": {
+    "crossing:barrier": "full",
+    "railway": "crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 3685773579,
+  "lat": 48.1487696,
+  "lon": 11.6494473,
+  "tags": {
+    "crossing:barrier": "full",
+    "railway": "crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 3685773580,
+  "lat": 48.1487793,
+  "lon": 11.6495190,
+  "tags": {
+    "crossing:barrier": "full",
+    "railway": "crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 8120154870,
+  "lat": 48.1363423,
+  "lon": 11.6433362,
+  "tags": {
+    "railway": "level_crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 9825974095,
+  "lat": 48.1354987,
+  "lon": 11.6480668,
+  "tags": {
+    "maxheight:signed": "no",
+    "railway": "level_crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 11778321956,
+  "lat": 48.1359887,
+  "lon": 11.6444755,
+  "tags": {
+    "crossing:barrier": "full",
+    "maxheight:signed": "no",
+    "railway": "level_crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 11778321957,
+  "lat": 48.1359424,
+  "lon": 11.6444778,
+  "tags": {
+    "crossing:barrier": "full",
+    "maxheight:signed": "no",
+    "railway": "level_crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 11778321958,
+  "lat": 48.1358766,
+  "lon": 11.6444811,
+  "tags": {
+    "crossing:barrier": "full",
+    "maxheight:signed": "no",
+    "railway": "level_crossing"
+  }
+},
+{
+  "type": "node",
+  "id": 13817120565,
+  "lat": 48.1335149,
+  "lon": 11.6537338,
+  "tags": {
+    "crossing:barrier": "full",
+    "railway": "crossing"
+  }
+}
+
+  ]
+}
+
+200
